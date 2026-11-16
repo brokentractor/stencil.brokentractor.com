@@ -1,0 +1,27 @@
+{{!-- Cart notes, version A: accordion (Nov 2026). Uses the .collapsible click script in pages/cart.html. --}}
+<style>
+/* "Read More About" accordion (Nov 2026): sits under the checkout buttons, site look (dark head + yellow rule) */
+main[data-cart] .warning-message { float: none; clear: both; width: 100%; box-shadow: none; background: transparent; padding: 0; margin: 28px 0 8px; border: 1px solid #d6d6d6; }
+main[data-cart] .warning-message p.warning-message__head { margin: 0; padding: 12px 16px; background: #001212; color: #fff; border-bottom: 3px solid #ffbe00; font-family: var(--bt-font-display, "Industry", "Oswald", sans-serif); font-size: 18px !important; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+main[data-cart] .warning-message .collapsible { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; color: #001212; padding: 14px 16px; border-bottom: 1px solid #d6d6d6; font-family: var(--bt-font-display, "Industry", "Oswald", sans-serif); font-size: 17px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.25; }
+main[data-cart] .warning-message .collapsible:last-of-type { border-bottom: none; }
+main[data-cart] .warning-message .collapsible:hover,
+main[data-cart] .warning-message .collapsible.active { background: #f4f4f4; }
+main[data-cart] .warning-message .collapsible:after,
+main[data-cart] .warning-message .collapsible.active:after { flex: 0 0 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; float: none; margin: 0; border-radius: 4px; background: #ffbe00; color: #001212; font-size: 20px; font-weight: 700; }
+main[data-cart] .warning-message .collapse-content { background: #f4f4f4; padding: 16px 24px 22px; border-bottom: 1px solid #d6d6d6; }
+main[data-cart] .warning-message .collapse-content:last-child { border-bottom: none; }
+main[data-cart] .warning-message .collapse-content p { margin: 0; color: #222; line-height: 1.5; }
+main[data-cart] .warning-message .collapse-content a:not(.button) { color: #8a6100 !important; font-weight: 700; text-decoration: underline; }
+</style>
+        <div class="warning-message">
+          <p class="warning-message__head">Read More About:</p>
+          <button type="button" class="collapsible">SHIPPING PARTS OUTSIDE THE USA</button>
+          <div class="collapse-content">
+            <p> Unfortunately, we cannot discount or refund the foreign duties and/or Import fees.  Please be aware of these non-refundable fees when ordering parts to outside the USA. The UPS shipping quote includes all duty fees with the cost to ship. <b>For all truck freight shipments the customer is required to send us broker information to get it across the border.</b> If you have any questions about fees please email us at <a href="mailto:parts@brokentractor.com?subject=shipping">parts@brokentractor.com</a>. Broken Tractor uses UPS Landed Cost. UPS Landed cost represents the comprehensive expense incurred in delivering the product seamlessly from our doorstep to yours. This amount includes most expenditures, except freight broker fees.</p>
+          </div>
+          <button type="button" class="collapsible">TAX EXEMPTION</button>
+          <div class="collapse-content">
+            <p>All sales that require tax exemption will be charged tax and refunded after the purchase and your tax exemption form is accepted. You must submit your state’s Resale Exemption Form and order ID. You can start the process by clicking the yellow button below. <br><br><a class="hero-btn button button--primary" href="/pages/tax-exemption-request/">SUBMIT YOUR TAX EXEMPTION</a></p>
+          </div>
+        </div>

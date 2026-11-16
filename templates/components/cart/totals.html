@@ -28,7 +28,18 @@
             </div>
             {{> components/cart/shipping-estimator cart.shipping_handling}}
         </li>
+        {{!-- Cart notes where they apply (Nov 2026, boss). Shown by the script in pages/cart.html
+              only when the estimator's country is not the United States. --}}
+        <li class="bt-total-note" data-bt-intl-note hidden>
+            <strong>Shipping Outside the USA:</strong> Unfortunately, we cannot discount or refund the foreign duties and/or Import fees. Please be aware of these non-refundable fees when ordering parts to outside the USA. The UPS shipping quote includes all duty fees with the cost to ship. <b>For all truck freight shipments the customer is required to send us broker information to get it across the border.</b> If you have any questions about fees please email us at <a href="mailto:parts@brokentractor.com?subject=shipping">parts@brokentractor.com</a>. Broken Tractor uses UPS Landed Cost. UPS Landed cost represents the comprehensive expense incurred in delivering the product seamlessly from our doorstep to yours. This amount includes most expenditures, except freight broker fees.
+        </li>
     {{/if}}
+    <li class="bt-total-note">
+        <strong>Tax exempt?</strong> Tax is refunded once your exemption form is approved. <a href="/pages/tax-exemption-request/">Submit your tax exemption here</a>.
+    </li>
+    <li class="bt-total-note">
+        <strong>Need it fast?</strong> Expedited USA shipping is ordered by phone only. Call <a class="bt-total-note__phone" href="tel:8009097060">1-800-909-7060</a>.
+    </li>
     {{#each cart.taxes}}
         <li class="cart-total">
             <div class="cart-total-label">

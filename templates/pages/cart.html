@@ -30,6 +30,12 @@ main[data-cart] .cart-actions .button {
 }
 main[data-cart] .cart-total-grandTotal,
 main[data-cart] .cart-total-grandTotal span { font-size: 20px !important; }
+/* Cart notes inside the totals (Nov 2026): tax note under Tax, expedited + outside-USA notes under Shipping */
+main[data-cart] .bt-total-note { clear: both; margin: 4px 0 12px; padding: 10px 14px; background: #f4f4f4; border-left: 4px solid #ffbe00; text-align: left; color: #222; font-size: 16px; line-height: 1.5; }
+main[data-cart] .bt-total-note[hidden] { display: none; }
+main[data-cart] .bt-total-note strong { color: #001212; }
+main[data-cart] .bt-total-note a { color: #8a6100; font-weight: 700; text-decoration: underline; }
+main[data-cart] .bt-total-note__phone { white-space: nowrap; }
 </style>
 <div class="page ">
 
@@ -37,21 +43,7 @@ main[data-cart] .cart-total-grandTotal span { font-size: 20px !important; }
 
         {{> components/cart/page-title}}
 
-        <div class="warning-message">
-          <p>Read More About:</p>
-          <button type="button" class="collapsible">SHIPPING PARTS OUTSIDE THE USA</button>
-          <div class="collapse-content">
-            <p><br> Unfortunately, we cannot discount or refund the foreign duties and/or Import fees.  Please be aware of these non-refundable fees when ordering parts to outside the USA. The UPS shipping quote includes all duty fees with the cost to ship. <b>For all truck freight shipments the customer is required to send us broker information to get it across the border.</b> If you have any questions about fees please email us at <a href="mailto:parts@brokentractor.com?subject=shipping">parts@brokentractor.com</a>. Broken Tractor uses UPS Landed Cost. UPS Landed cost represents the comprehensive expense incurred in delivering the product seamlessly from our doorstep to yours. This amount includes most expenditures, except freight broker fees.</p>
-          </div>
-          <button type="button" class="collapsible">TAX EXEMPTION</button>
-          <div class="collapse-content">
-            <p><br>All sales that require tax exemption will be charged tax and refunded after the purchase and your tax exemption form is accepted. You must submit your state’s Resale Exemption Form and order ID. You can start the process by clicking the yellow button below. <br><br><a class="hero-btn button button--primary" href="/pages/tax-exemption-request/">SUBMIT YOUR TAX EXEMPTION</a></p>
-          </div>
-          <button type="button" class="collapsible">EXPEDITED USA SHIPPING</button>
-          <div class="collapse-content">
-            <p><br>If you are interested in expedited shipping you must order by phone at <a href="tel:8009097060" style="color:inherit; text-decoration:underline;">1-800-909-7060</a>.</p>
-          </div>
-        </div>
+
         <div id="ymalwrap1">
 
         <div data-cart-status>
@@ -111,6 +103,9 @@ main[data-cart] .cart-total-grandTotal span { font-size: 20px !important; }
         {{/if}}
 
         {{{snippet 'cart'}}}
+
+        {{!-- Cart notes now sit next to what they're about, in components/cart/totals (Nov 2026, boss).
+              Old accordion kept for rollback: {{> components/cart/read-more-a}} --}}
         </div>
 
         <div id="ymalwrap1">
@@ -127,6 +122,23 @@ main[data-cart] .cart-total-grandTotal span { font-size: 20px !important; }
 </div>
 
 <script>
+// Outside-USA note (components/cart/totals): show it only when the shipping estimator's country is not the US.
+// cart.js swaps the totals HTML after every update, so listen on document and re-check when the totals change.
+(function(){
+  function check(){
+    var note = document.querySelector('[data-bt-intl-note]');
+    var sel = document.getElementById('shipping-country');
+    if (!note || !sel) return;
+    var opt = sel.options[sel.selectedIndex];
+    var name = opt && opt.value ? opt.text.trim() : '';
+    note.hidden = !name || /^united states( of america)?$/i.test(name);
+  }
+  document.addEventListener('change', function(e){ if (e.target && e.target.id === 'shipping-country') check(); });
+  var totals = document.querySelector('[data-cart-totals]');
+  if (totals && window.MutationObserver) new MutationObserver(check).observe(totals, { childList: true });
+  check();
+})();
+
 var coll = document.getElementsByClassName("collapsible");
 var i;
 
