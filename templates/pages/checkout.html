@@ -67,6 +67,11 @@
   content: attr(data-bt-label); position: absolute; inset: 0; display: flex;
   align-items: center; justify-content: center; padding: 0 8px;
   color: #001212; font-size: 16px; line-height: 1.2; text-align: center; }
+/* The buttons turn near-black on hover/focus/press, so the drawn label turns yellow
+   (it stayed dark = black on black, Nov 16 2026). Disabled buttons stay as they are. */
+#checkout-customer-continue[data-bt-label]:not(:disabled):is(:hover, :focus, :active)::after,
+#checkout-shipping-continue[data-bt-label]:not(:disabled):is(:hover, :focus, :active)::after,
+#checkout-billing-continue[data-bt-label]:not(:disabled):is(:hover, :focus, :active)::after { color: #ffbe00; }
 
 /* 5. Order total shown right above Place Order (script below). */
 #bt-place-total { display: flex; justify-content: space-between; align-items: baseline;
@@ -256,22 +261,33 @@
     return wrap;
   }
 
-  function inject() {
-    if (document.getElementById(FIELD_ID)) return; // already placed
-
-    // Preferred anchor: right above the order-comments field.
+  // Where the checkbox goes: in the Shipping section, right above Order Comments
+  // (Nov 16 2026, boss). If the comments box isn't shown, right above the shipping
+  // Continue button. It no longer shows above the "Shipping" heading during the
+  // Customer step; it appears once the shipping form is open, and the choice is
+  // remembered in `wanted`.
+  function spot() {
     var ta = commentsField();
-    var anchor = ta && (ta.closest('.form-field') || ta.parentNode);
-    var field = buildField();
+    // the whole Order Comments block (its fieldset holds the "Order Comments" heading),
+    // so the checkbox doesn't land between the heading and the box
+    var c = ta && (ta.closest('fieldset') || ta.closest('.form-field') || ta.parentNode);
+    if (c && c.parentNode) return c;
+    var btn = document.getElementById('checkout-shipping-continue');
+    var actions = btn && (btn.closest('.form-actions') || btn);
+    return actions && actions.parentNode ? actions : null;
+  }
 
-    if (anchor && anchor.parentNode) {
-      anchor.parentNode.insertBefore(field, anchor);
-    } else {
-      // Fallback: top of the shipping step (no comments field present).
-      var ship = document.querySelector('.checkout-step--shipping');
-      if (!ship) return; // shipping step not mounted yet; try again on next render
-      ship.insertBefore(field, ship.firstChild);
+  function inject() {
+    var anchor = spot();
+    var field = document.getElementById(FIELD_ID);
+    if (field) {
+      // already placed: move it if a better spot has appeared (e.g. the Continue button)
+      if (anchor && field.nextSibling !== anchor) anchor.parentNode.insertBefore(field, anchor);
+      return;
     }
+    if (!anchor) return; // shipping step not mounted yet; try again on next render
+    field = buildField();
+    anchor.parentNode.insertBefore(field, anchor);
 
     var input = field.querySelector('#' + BOX_ID);
     input.checked = wanted; // restore state if React wiped a previous instance
