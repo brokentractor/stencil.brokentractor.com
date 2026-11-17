@@ -210,6 +210,18 @@ category:
         });
     }
 
+    // Pages under these parents list ONE model's part types ("Case 450 Series Track Rock Guards"...), so the
+    // part is the headline (yellow) and the model goes in the white line under it (Michael, Nov 2026).
+    var PART_FIRST_PARENTS = ['/c/case-dozer-track-undercarriage-parts/'];
+    var crumbs = [].slice.call(document.querySelectorAll('.breadcrumb a[href]')).map(function(a){ return a.pathname; })
+        .filter(function(p){ return p !== window.location.pathname; });
+    if (modelList && PART_FIRST_PARENTS.indexOf(crumbs[crumbs.length - 1]) > -1) {
+        items.forEach(function(it){
+            // "Dozer Undercarriage Parts" -> just "Dozer Undercarriage" (no small PARTS label on these)
+            if (it.p && it.p.type) it.p = { brand: it.p.brand, model: it.p.type.replace(/\s+parts$/i, ''), type: it.p.model, part: true };
+        });
+    }
+
     var esc = function(s){ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
     // the label always says "John Deere", whatever spelling the category name uses (JD / Deere)
     var showBrand = function(s){ return s.replace(/^(JD|Deere)(?=\s|$)/i, 'John Deere'); };
