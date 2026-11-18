@@ -149,9 +149,17 @@ function btEscapeHtml(s) {
   });
 }
 function btEscapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+// A model matches when it STARTS with the search: "480" finds 480B, 480C, 480CK, 480E (Chance, Nov 2026).
+// It must start there, so "610" never finds 2610, and a search ending in a digit can't run into
+// more digits, so "480" never finds 4800.
+function btModelMatch(code, filterUpper) {
+  if (code.indexOf(filterUpper) !== 0) return false;
+  return !(/\d$/.test(filterUpper) && /\d/.test(code.charAt(filterUpper.length)));
+}
 function btHighlightModel(text, filterUpper) {
-  // Wrap only an exact model token (bounded by start/end, comma, slash, space).
-  var re = new RegExp('(^|[\\s,/])(' + btEscapeRegex(filterUpper) + ')(?=$|[\\s,/])', 'gi');
+  // Wrap the whole matching model ("480CK" for a search of "480"), bounded by start, comma, slash, space.
+  var tail = /\d$/.test(filterUpper) ? '(?!\\d)[^\\s,/()]*' : '[^\\s,/()]*';
+  var re = new RegExp('(^|[\\s,/])(' + btEscapeRegex(filterUpper) + tail + ')', 'gi');
   return btEscapeHtml(text).replace(re, '$1<mark class="bt-hl">$2</mark>');
 }
 
@@ -191,16 +199,15 @@ function myFunction() {
       modelTxt = modelEl.dataset.orig;
     }
 
-    // Exact match on a model code: split the list (commas / slashes) and
-    // require one token to equal the search exactly, so "610" matches the
-    // model 610 but NOT "2610". Parenthetical qualifiers are stripped first,
-    // so "580C (Early Split-Pistons)" still matches a search for "580C".
+    // Split the model list (commas / slashes) and show the row when one model
+    // starts with the search (see btModelMatch). Parenthetical qualifiers are
+    // stripped first, so "580C (Early Split-Pistons)" still matches "580C".
     let visible = !filter;
     if (filter && modelEl) {
       const models = modelTxt.split(/[,/]/);
       for (let m = 0; m < models.length; m++) {
         const code = models[m].replace(/\([^)]*\)/g, '').trim().toUpperCase();
-        if (code === filter) { visible = true; break; }
+        if (btModelMatch(code, filter)) { visible = true; break; }
       }
     }
 
