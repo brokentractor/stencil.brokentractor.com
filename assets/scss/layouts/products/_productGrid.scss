@@ -426,6 +426,8 @@ table#slidetable {
     }
 
     &.lev-2 {
+        // gap between the black title bar and the first row of cards
+        padding-top: 24px;
 
         .subcat {
             text-align: left;
