@@ -142,6 +142,9 @@ category:
         var pair = !brand && name.match(/^(\S+)\/(\S+)\s+(.+)$/);
         if (pair && brandOf(pair[1] + ' ') && brandOf(pair[2] + ' '))
             return { brand: '', model: pair[1].replace(/^(JD|Deere)$/i, 'John Deere') + ' / ' + pair[2], type: pair[3] };
+        // a second brand right after the first: "JD Timberjack Tracked Feller Buncher Filters" -> headline "Timberjack"
+        var rest = name.slice(brand.length).trim(), second = brand && brandOf(rest + ' ');
+        if (second && rest.length > second.length) return { brand: brand, model: second, type: rest.slice(second.length).trim() };
         var words = name.slice(brand.length).replace(/,/g, ' , ').trim().split(/\s+/);
         var i = 0;
         while (i < words.length && !hasModel(words[i])) i++;
