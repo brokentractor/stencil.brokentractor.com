@@ -138,10 +138,18 @@ category:
     // "JD Tractor Glass 6000-7000 Series"              -> { brand: "JD", model: "6000-7000 Series", type: "Tractor Glass" }
     function parse(name) {
         var brand = brandOf(name);
+        // two brands joined by a slash: "JD/Timberjack Tracked Feller Buncher Filters" -> headline "John Deere / Timberjack"
+        var pair = !brand && name.match(/^(\S+)\/(\S+)\s+(.+)$/);
+        if (pair && brandOf(pair[1] + ' ') && brandOf(pair[2] + ' '))
+            return { brand: '', model: pair[1].replace(/^(JD|Deere)$/i, 'John Deere') + ' / ' + pair[2], type: pair[3] };
         var words = name.slice(brand.length).replace(/,/g, ' , ').trim().split(/\s+/);
         var i = 0;
         while (i < words.length && !hasModel(words[i])) i++;
-        if (i === words.length) return null;
+        if (i === words.length) {
+            // letter series, no number: "JD J & K Series Tracked Feller Buncher Filters", "JD M Series ..."
+            var ls = name.slice(brand.length).trim().match(/^(.*?)\b([A-Z]{1,2}(?:\s*(?:,|&|\/|and)\s*[A-Z]{1,2})*\s+Series)\b\s*(.*)$/);
+            return ls ? { brand: brand, model: ls[2], type: (ls[1] + ' ' + ls[3]).trim() } : null;
+        }
         var j = i;
         var nextIsModel = function(k){ return hasModel(words[k] || '') || isPre(words[k] || '', words[k + 1]); };
         // "SK200 Series III, IV & V": a list of series numerals
