@@ -33,4 +33,46 @@
         setTimeout(function () { input.focus(); }, 0);
     }, true);
 })();
+
+// Block empty searches: clicking the magnifier or pressing Enter with nothing
+// typed used to land on an empty /search-results/ page. Window capture phase
+// runs before Klevu's own handlers, and the input is looked up at event time
+// (Klevu swaps the #search node after load). Guarded so the 404 page, which
+// includes this partial twice, only registers once.
+(function () {
+    if (window.__btEmptySearchGuard) return;
+    window.__btEmptySearchGuard = true;
+
+    // Match by the #search input, not the action: the live site rewrites the
+    // action to /search.php after load.
+    function searchForm(el) {
+        var form = el && el.closest ? el.closest('form') : null;
+        return form && form.querySelector('#search') ? form : null;
+    }
+    function blockIfEmpty(e, form) {
+        var input = form.querySelector('#search');
+        if (!input || input.value.trim() !== '') return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        input.value = '';
+        input.focus();
+    }
+
+    window.addEventListener('submit', function (e) {
+        var form = searchForm(e.target);
+        if (form) blockIfEmpty(e, form);
+    }, true);
+
+    window.addEventListener('click', function (e) {
+        if (!e.target.closest || !e.target.closest('label')) return;  // magnifier only
+        var form = searchForm(e.target);
+        if (form) blockIfEmpty(e, form);
+    }, true);
+
+    window.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        var form = searchForm(e.target);
+        if (form) blockIfEmpty(e, form);
+    }, true);
+})();
 </script>
