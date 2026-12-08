@@ -813,6 +813,7 @@ function btNormalizeModelSpacing(q) {
         modelWrap.style.display = 'none';
         modelInput.value = '';
         saveBtn.disabled = true;
+        updateShopModel();
         if (!this.value) return;
         var brandDiv = null;
         document.querySelectorAll('#pf-data .pf-brand-data').forEach(function (div) {
@@ -885,6 +886,7 @@ function btNormalizeModelSpacing(q) {
         modelSel.innerHTML = '<option value="">Select Model...</option>';
         modelInput.value = '';
         saveBtn.disabled = true;
+        updateShopModel();
         if (!this.value) return;
         var models = window._btTempModels || btLookup(this.value);
         window._btTempModels = null;
@@ -916,7 +918,62 @@ function btNormalizeModelSpacing(q) {
             (modelSel.style.display !== 'none' && modelSel.value) ||
             (modelInput.style.display !== 'none' && modelInput.value.trim())
         ));
+        updateShopModel();
     }
+
+    // ── "Shop all <model> parts" link, when the picked model has a Shop by Model page ──
+    var shopWrap  = document.getElementById('mm-shop-model-wrap');
+    var shopLink  = document.getElementById('mm-shop-model');
+    function modelPageFor(m) {
+        var pages = window.BT_MODEL_PAGES || {};
+        var key = String(m.brand || '').toLowerCase() + '|' +
+            String(m.model || '').toUpperCase().replace(/\s*SUPER\s*/g, 'S').replace(/\s+/g, '');
+        return pages[key] || '';
+    }
+    function currentMachine() {
+        var brandOpt = brandSel.options[brandSel.selectedIndex];
+        var typeOpt  = typeSel.options[typeSel.selectedIndex];
+        if (!brandOpt || !typeOpt || !typeOpt.value) return null;
+        var brandRedirect = typeSel.dataset.brandRedirect || null;
+        return {
+            brand:   brandOpt.textContent.trim().replace(/\s+(construction|industrial|equipment|parts)(\s+.*)?$/i, '').trim(),
+            type:    typeOpt.textContent.trim(),
+            model:   getModelValue(),
+            modelLabel: modelSel.style.display !== 'none' && modelSel.selectedIndex > 0 ? modelSel.options[modelSel.selectedIndex].textContent.trim() : '',
+            typeUrl: brandRedirect || typeOpt.dataset.url || '',
+            image:   brandRedirect ? '' : (typeOpt.dataset.image || '').replace('{:size}', '1280x480')
+        };
+    }
+    // "Case 580 Super L" (the dropdown's wording); machines saved before modelLabel existed
+    // only have the value ("580SL"), so spell out Case's Super models from that.
+    function machineName(m) {
+        var model = m.modelLabel || String(m.model || '');
+        if (!m.modelLabel && /^case$/i.test(m.brand)) model = model.replace(/^(\d{3,4})S([A-Z])\b/, '$1 Super $2');
+        return (m.brand + ' ' + model).trim();
+    }
+    function shopBoxHtml(m, url) {
+        var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+        var n = esc(machineName(m));
+        return '<div class="mm-shop-box"><p>We have a page with every part that fits the <strong>' + n + '</strong>.</p>' +
+            '<a class="mm-shop-link" href="' + esc(url) + '">Shop all ' + n + ' parts &rsaquo;</a></div>';
+    }
+    function updateShopModel() {
+        var m = saveBtn.disabled ? null : currentMachine();
+        var url = m && m.model ? modelPageFor(m) : '';
+        if (!url) { shopWrap.style.display = 'none'; return; }
+        var name = machineName(m);
+        document.getElementById('mm-shop-model-name').textContent = name;
+        document.getElementById('mm-shop-model-name2').textContent = name;
+        shopLink.href = url;
+        shopWrap.style.display = '';
+    }
+    // Following the link also saves the machine, so fitment badges work on the next pages.
+    shopLink.addEventListener('click', function () {
+        var m = currentMachine();
+        if (!m) return;
+        storeMachine(m);
+        window.btMMTrack('mm_model_page_click', { mm_brand: m.brand, mm_model: m.model });
+    });
     function getModelValue() {
         return modelSel.style.display !== 'none' ? modelSel.value : modelInput.value.trim();
     }
@@ -935,6 +992,7 @@ function btNormalizeModelSpacing(q) {
         modelInput.style.display = 'none';
         modelInput.value = '';
         saveBtn.disabled = true;
+        updateShopModel();
         saveBtn.textContent = 'Save My Machine';
         panel.classList.add('mm-panel--open');
         overlay.classList.add('mm-overlay--active');
@@ -972,17 +1030,23 @@ function btNormalizeModelSpacing(q) {
 
     // ── Save machine ──
     saveBtn.addEventListener('click', function () {
-        var brandOpt = brandSel.options[brandSel.selectedIndex];
-        var typeOpt  = typeSel.options[typeSel.selectedIndex];
-        if (!brandOpt || !typeOpt || !typeOpt.value) return;
-        var brandRedirect = typeSel.dataset.brandRedirect || null;
-        var machine = {
-            brand:   brandOpt.textContent.trim().replace(/\s+(construction|industrial|equipment|parts)(\s+.*)?$/i, '').trim(),
-            type:    typeOpt.textContent.trim(),
-            model:   getModelValue(),
-            typeUrl: brandRedirect || typeOpt.dataset.url || '',
-            image:   brandRedirect ? '' : (typeOpt.dataset.image || '').replace('{:size}', '1280x480')
-        };
+        var machine = currentMachine();
+        if (!machine) return;
+        storeMachine(machine);
+
+        // Show confirmation before closing
+        saveBtn.textContent = '✓ Machine Saved!';
+        saveBtn.disabled = true;
+        updateShopModel();
+        setTimeout(function () {
+            closePanel();
+            renderMachines();
+            if (/\/p\//.test(window.location.pathname) || document.querySelector('td.FitsModel') || document.querySelector('.klevuLanding')) {
+                setTimeout(function () { location.reload(); }, 300);
+            }
+        }, 800);
+    });
+    function storeMachine(machine) {
         var machines = getMachines();
         if (editIndex !== null) {
             machines[editIndex] = machine;
@@ -1001,18 +1065,7 @@ function btNormalizeModelSpacing(q) {
             mm_source: editIndex !== null ? 'edit' : 'new',
             mm_count: machines.length
         });
-
-        // Show confirmation before closing
-        saveBtn.textContent = '✓ Machine Saved!';
-        saveBtn.disabled = true;
-        setTimeout(function () {
-            closePanel();
-            renderMachines();
-            if (/\/p\//.test(window.location.pathname) || document.querySelector('td.FitsModel') || document.querySelector('.klevuLanding')) {
-                setTimeout(function () { location.reload(); }, 300);
-            }
-        }, 800);
-    });
+    }
 
     // ── Render ──
     function renderMachines() {
@@ -1052,6 +1105,14 @@ function btNormalizeModelSpacing(q) {
                 chip.textContent = m.brand + ' ' + m.model;
                 panelChips.appendChild(chip);
             });
+            // Saved machines with a Shop by Model page: keep the "Shop all ... parts" link showing.
+            var savedShop = document.getElementById('mm-saved-shop');
+            if (savedShop) {
+                savedShop.innerHTML = machines.slice().reverse().map(function (m) {
+                    var url = modelPageFor(m);
+                    return url ? shopBoxHtml(m, url) : '';
+                }).join('');
+            }
         } else {
             panelSaved.style.display = 'none';
         }

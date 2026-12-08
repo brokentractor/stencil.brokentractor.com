@@ -156,6 +156,7 @@
     </div>
     <div id="mm-panel-saved" style="display:none">
         <div id="mm-panel-chips"></div>
+        <div id="mm-saved-shop"></div>
         <div id="mm-panel-actions">
             <a href="#" id="mm-clear-link"><i class="fa fa-times"></i> Clear</a>
         </div>
@@ -180,6 +181,11 @@
         <div id="mm-panel-btns">
             <button id="mm-save-machine" disabled>Save My Machine</button>
             <button id="mm-panel-cancel">Cancel</button>
+        </div>
+        {{!-- Shown when the picked model has a Shop by Model page (BT_MODEL_PAGES). --}}
+        <div id="mm-shop-model-wrap" style="display:none">
+            <p>We have a page with every part that fits the <strong id="mm-shop-model-name"></strong>.</p>
+            <a href="#" id="mm-shop-model">Shop all <span id="mm-shop-model-name2"></span> parts &rsaquo;</a>
         </div>
     </div>
 </div>

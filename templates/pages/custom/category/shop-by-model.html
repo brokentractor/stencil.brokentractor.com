@@ -15,7 +15,7 @@ category:
 .sbm .page-heading { display: none; }
 /* House style: sharp corners on everything (buttons, fields, cards, placeholders). */
 .sbm-layout *, .sbm-info *, .sbm-fallback * { border-radius: 0; }
-.sbm-field input[type="search"] { -webkit-appearance: none; appearance: none; }
+.sbm .sbm-field input[type="search"], .sbm .sbm-field select { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 100%; max-width: 100%; }
 .sbm .category-header { margin-left: 21px; margin-right: 21px; }
 .sbm-count { margin: 6px 0 0; color: #fff; font-size: 18px; font-weight: 600; }
 .sbm-count strong { color: #ffbe00; }
@@ -57,8 +57,37 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
 .sbm-field { display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 700; color: #222; margin: 0; }
 .sbm-field--search { flex: 1 1 280px; max-width: 460px; }
 .sbm-field select, .sbm-field input { box-sizing: border-box; font-size: 16px; min-height: 44px; padding: 8px 12px; border: 2px solid #1a1a1a; background: #fff; color: #1a1a1a; font-weight: 400; width: 100%; }
+/* appearance:none removes the browser's own arrow, so draw one: dropdowns must look like dropdowns. */
+.sbm .sbm-field select { padding-right: 42px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1.5 1.5l6.5 6.5 6.5-6.5' fill='none' stroke='%231a1a1a' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat right 14px center; background-size: 16px 10px; cursor: pointer; }
+/* Phones: tap-through lists (systems, then part types, then parts) instead of one long page. */
+.sbm-phone .sbm-field--select, .sbm-phone .sbm-field--sub.is-on { display: none; }
+.sbm-dir ul { list-style: none; margin: 0; padding: 0; }
+.sbm-dir li button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 12px 0; background: none; border: 0; border-bottom: 1px solid #e3e3e3; font-size: 17px; font-weight: 700; line-height: 1.3; color: #1a1a1a; text-align: left; cursor: pointer; }
+.sbm-dir li:last-child button { border-bottom: 0; }
+.sbm-dir li button span:first-child { flex: 1; }
+.sbm-dir li button .n { color: #444; font-weight: 600; font-size: 16px; }
+.sbm-dir li button::after { content: '\203A'; font-size: 30px; line-height: 1; color: #8a6100; font-weight: 400; }
+.sbm-dir li.sbm-dir__all button { color: #8a6100; }
+.sbm-dir li.sbm-dir__all button span:first-child { text-decoration: underline; }
+.sbm-back { margin: 2px 0 12px; }
+.sbm-back .sbm-link { font-size: 17px; }
 .sbm-field input:focus, .sbm-field select:focus { outline: 3px solid #ffbe00; outline-offset: 1px; }
-.sbm-field--select { display: none; flex: 1 1 260px; }
+.sbm-field--select, .sbm-field--sub { display: none; flex: 1 1 260px; }
+/* Part types of the picked system, under it in the side list. */
+.sbm-side__subs { list-style: none; margin: 0 0 6px; padding: 0; }
+.sbm-side__list .sbm-side__subs button { padding: 7px 14px 7px 30px; font-size: 15px; }
+/* Text-link buttons (house link style: bold, underlined, #8a6100). */
+.sbm-link { background: none; border: 0; padding: 0; margin: 0; font: inherit; font-size: 16px; font-weight: 700; color: #8a6100; text-decoration: underline; cursor: pointer; text-align: left; }
+.sbm-link:hover { color: #5c4100; }
+/* Card style A: one line of part-type links under the system heading. */
+.sbm-jump { font-size: 16px; line-height: 1.9; margin: 10px 0 2px; color: #444; }
+.sbm-jump .sbm-link { font-size: 15px; }
+/* Card style B: the top part types, each with its own heading and best few parts. */
+.sbm-sub h3 .sbm-link { font-size: 15px; white-space: nowrap; }
+.sbm-alltypes { margin: 14px 0 0; }
+/* A picked system: a heading per part type. */
+.sbm-sub h3 { font-size: 18px; font-weight: 700; color: #1a1a1a; margin: 18px 0 0; padding: 0 0 6px; border-bottom: 1px solid #bbb; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-transform: none; letter-spacing: 0; }
+.sbm-sub h3 span { font-size: 15px; font-weight: 600; color: #444; white-space: nowrap; }
 .sbm-status { font-size: 16px; color: #444; margin: 0 0 6px; min-height: 1.4em; }
 
 .sbm-group { margin-top: 18px; background: #fff; border: 1px solid #ddd; padding: 6px 20px 16px; }
@@ -89,7 +118,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
 @media (max-width: 1023px) {
     .sbm-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .sbm-side { display: none; }
-    .sbm-field--select { display: flex; }
+    .sbm-field--select, .sbm-field--sub.is-on { display: flex; }
 }
 @media (max-width: 767px) {
     .sbm .category-header, .sbm-info, .sbm-layout, .sbm-fallback { margin-left: 11px; margin-right: 11px; }
@@ -140,6 +169,10 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                 <span>System</span>
                 <select id="sbm-select" disabled><option>Loading systems&hellip;</option></select>
             </label>
+            <label class="sbm-field sbm-field--sub">
+                <span>Part type</span>
+                <select id="sbm-sub"></select>
+            </label>
             <label class="sbm-field sbm-field--search">
                 <span>Search these parts</span>
                 <input type="search" id="sbm-search" placeholder="Part name or part number" autocomplete="off" disabled>
@@ -179,6 +212,8 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var catId = parseInt(app.getAttribute('data-cat'), 10);
     var sideEl = document.getElementById('sbm-side');
     var selectEl = document.getElementById('sbm-select');
+    var subSelEl = document.getElementById('sbm-sub');
+    var subWrapEl = subSelEl.parentNode;
     var searchEl = document.getElementById('sbm-search');
     var statusEl = document.getElementById('sbm-status');
     var groupsEl = document.getElementById('sbm-groups');
@@ -186,12 +221,17 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var fallback = document.getElementById('sbm-fallback');
     var SHOW = 6; // rows shown per system in the "All systems" view before "Show all"
 
-    // Loading: one light pass pages through the category for product IDs (50 per call, in
-    // category order) and, as each page of IDs arrives, a details call for those 50 starts in
-    // parallel. Roughly half the time of paging the full details. The list is drawn once, at
-    // the end, so nothing reshuffles while it loads.
-    var Q_IDS = 'query($id:Int!,$after:String){site{category(entityId:$id){breadcrumbs(depth:10){edges{node{name}}} ' +
-        'products(first:50,after:$after){collectionInfo{totalItems} pageInfo{hasNextPage endCursor} edges{node{entityId}}}}}}';
+    // Loading. Fast path: each model page carries an index of its product IDs already grouped
+    // by system (category metafield bt_sbm/index, written by
+    // bt-analytics/reports/shop-by-model/sbm_index.js). One call reads it with the live part
+    // count, then only the rows on screen are fetched (in parallel) before the list is drawn;
+    // everything else loads right after, in the background. If the index is missing or its total
+    // doesn't match the live count (parts added or removed since it was built), the slow path
+    // pages through every product instead, so a stale index can never show a wrong list.
+    var Q_INDEX = 'query($id:Int!){site{category(entityId:$id){breadcrumbs(depth:10){edges{node{name}}} ' +
+        'metafields(namespace:"bt_sbm",keys:["index"]){edges{node{value}}} products(first:1){collectionInfo{totalItems}}}}}';
+    var Q_IDS = 'query($id:Int!,$after:String){site{category(entityId:$id){' +
+        'products(first:50,after:$after){pageInfo{hasNextPage endCursor} edges{node{entityId}}}}}}';
     var Q_DETAIL = 'query($ids:[Int!]){site{products(entityIds:$ids,first:50){edges{node{' +
         'entityId name sku path defaultImage{url(width:200) altText} prices{price{value currencyCode}} ' +
         'customFields(names:["ListDescription"]){edges{node{name value}}} ' +
@@ -224,172 +264,414 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         noun = noun.replace(/[^A-Za-z ]/g, '').trim();
         typeRe = noun ? new RegExp('^' + noun.split(/\s+/).join('\\s+') + '\\s+', 'i') : null;
     }
-    function clean(s) {
+    function strip(s) {
         for (var i = 0; i < 3; i++) s = s.replace(BRAND, '');
         if (typeRe) s = s.replace(typeRe, '');
         s = s.replace(/^&\s*/, '').trim();
-        return RENAME[s] || (s.charAt(0).toUpperCase() + s.slice(1));
+        return s.charAt(0).toUpperCase() + s.slice(1);
     }
+    function clean(s) { var t = strip(s); return RENAME[t] || t; }
+    // Part type inside a system: the DEEPEST category under it, with model numbers taken out,
+    // since many systems split by model range first ("Case 580L, 580M, 580SL, 580SM Frame &
+    // Stabilizer" -> "Frame & Stabilizer", "Case 580 Super L Pin Kits" -> "Pin Kits"). Also drops
+    // the system's own name when repeated ("Engine Crankshaft" under Engine -> "Crankshaft").
+    // A level that is only model numbers ("Case 580L, 580SL ... Brakes") gives no part type.
+    // One model number, or a range of them: 580L, 580 Super L, 580SM-II, 580B-580 Super M, 580L-SN.
+    var MODEL_NO = '\\d{3,4}(?:\\s*(?:super|turbo(?!\\s*charger))\\s*[a-z]\\b|[a-z]{0,4})(?:-(?:i{1,3}\\b|[a-z]{1,4}\\b))?';
+    var MODEL = new RegExp('\\b' + MODEL_NO + '(?:\\s*-\\s*' + MODEL_NO + ')?\\b' +
+        '|\\b(?:super|turbo(?!\\s*charger)|series|backhoes?|skip\\s+loaders?|loaders?|dozers?|crawlers?|ii|iii)\\b', 'gi');
+    var EDGE = /^(?:[\s,&\/-]|and\b)+|(?:[\s,&\/-]|\band)+$/gi;
+    var TYPE_ALIAS = { 'Frame Stabilizer': 'Frame & Stabilizer', '4WD Front Axle': '' };
+    function cleanSub(s, sysCat) {
+        var base = strip(sysCat).toLowerCase();
+        var t = strip(s).replace(MODEL, ' ').replace(/\bparts\b/gi, ' ').replace(/\(\s*\)/g, ' ');
+        t = t.replace(/\s+/g, ' ').replace(/(\s*[,&\/-]\s*)+(?=[,&\/-])/g, '').replace(EDGE, '');
+        var low = t.toLowerCase();
+        if (low === base) return '';
+        if (low.indexOf(base + ' ') === 0) t = t.slice(base.length + 1);
+        else if (low.slice(-(base.length + 1)) === ' ' + base && /^\(.*\)\s/.test(t)) return ''; // "(Dry) Brakes"
+        t = t.replace(EDGE, '');
+        if (!/[a-z]{3}/i.test(t)) return ''; // only model letters and punctuation were left
+        t = t.charAt(0).toUpperCase() + t.slice(1);
+        return t in TYPE_ALIAS ? TYPE_ALIAS[t] : t;
+    }
+    function typeOf(crumbs) {
+        for (var i = crumbs.length - 1; i >= 3; i--) {
+            var t = cleanSub(crumbs[i], crumbs[2]);
+            if (t) return t;
+        }
+        return '';
+    }
+    // Returns [system, part type]; part type is '' when the part sits straight in the system.
     function systemOf(node) {
         var found = [];
         (node.categories.edges || []).forEach(function (e) {
             var crumbs = e.node.breadcrumbs.edges.map(function (b) { return b.node.name; });
             if (crumbs.length < 3 || crumbs[1] !== typeName) return;
             if (/by model$/i.test(crumbs[2]) || /specs/i.test(crumbs[2])) return;
-            found.push(clean(crumbs[2]));
+            found.push([clean(crumbs[2]), typeOf(crumbs)]);
         });
-        var real = found.filter(function (s) { return !/^used parts$/i.test(s); });
-        return real[0] || found[0] || 'Other Parts';
+        var real = found.filter(function (f) { return !/^used parts$/i.test(f[0]); });
+        var pool = real.length ? real : found;
+        if (!pool.length) return ['Other Parts', ''];
+        var sys = pool[0][0], sub = '';
+        pool.forEach(function (f) { if (!sub && f[0] === sys && f[1]) sub = f[1]; });
+        return [sys, sub];
     }
-    var products = [];
+    // entries: every part as {id, sys, sub} in display order. byId: loaded details. gone: IDs the
+    // storefront didn't return (hidden since the index was built); they drop out of the counts.
+    // View: current = 'all' or a system; currentSub = '' (whole system) or a part type key.
+    var entries = [];
+    var byId = {};
+    var gone = {};
     var current = 'all';
-    var expanded = {};
+    var currentSub = '';
     var query = '';
-    var done = false;
+    var allLoaded = false;
 
-    function groups(list) {
-        var map = {};
-        list.forEach(function (p) { (map[p.sys] = map[p.sys] || []).push(p); });
-        return Object.keys(map).map(function (k) { return { name: k, items: map[k] }; })
+    function live() { return entries.filter(function (e) { return !gone[e.id]; }); }
+    function subKey(e) { return e.sub || '*'; } // '*' = parts sitting straight in the system
+    function typeLabel(k) { return k === '*' ? 'Other' : k; }
+    function groupBy(list, keyOf, last) {
+        var map = {}, order = [];
+        list.forEach(function (e) {
+            var k = keyOf(e);
+            if (!map[k]) { map[k] = []; order.push(k); }
+            map[k].push(e);
+        });
+        return order.map(function (k) { return { name: k, items: map[k] }; })
             .sort(function (a, b) {
-                if (a.name === 'Other Parts') return 1;
-                if (b.name === 'Other Parts') return -1;
+                if (a.name === last) return 1;
+                if (b.name === last) return -1;
                 return b.items.length - a.items.length;
             });
     }
-    function row(p) {
-        var img = p.img ? '<img loading="lazy" src="' + esc(p.img) + '" alt="' + esc(p.alt || p.name) + '">' : '';
+    function groups(list) { return groupBy(list, function (e) { return e.sys; }, 'Other Parts'); }
+    function types(list) {
+        var ts = groupBy(list, subKey, '*');
+        return ts.length === 1 && ts[0].name === '*' ? [] : ts;
+    }
+    function toPart(n) {
+        var cf = n.customFields.edges[0];
+        return {
+            name: n.name, sku: n.sku, path: n.path,
+            img: n.defaultImage && n.defaultImage.url, alt: n.defaultImage && n.defaultImage.altText,
+            price: money(n.prices), desc: cf ? cf.node.value : ''
+        };
+    }
+    var SKEL = '<li class="sbm-row sbm-skel-row"><span class="sbm-row__img"></span><span class="sbm-skel-lines"><i></i><i></i></span></li>';
+    function row(e) {
+        var p = byId[e.id];
+        if (!p) return SKEL;
+        var img = p.img ? '<img loading="lazy" decoding="async" width="84" height="84" src="' + esc(p.img) + '" alt="' + esc(p.alt || p.name) + '">' : '';
         return '<li class="sbm-row"><a class="sbm-row__img" href="' + esc(p.path) + '" tabindex="-1" aria-hidden="true">' + img + '</a>' +
             '<div><a class="sbm-row__name" href="' + esc(p.path) + '">' + esc(p.name) + '</a>' +
             '<div class="sbm-row__meta">' + (p.desc ? esc(p.desc) + ' &middot; ' : '') + 'Part # ' + esc(p.sku) + '</div></div>' +
             '<div class="sbm-row__buy"><div class="sbm-row__price">' + esc(p.price) + '</div>' +
             '<a class="sbm-row__btn" href="' + esc(p.path) + '">View Details</a></div></li>';
     }
-    function matches(p) {
+    function matches(e) {
         if (!query) return true;
+        var p = byId[e.id];
+        if (!p) return false;
         var hay = (p.name + ' ' + p.sku + ' ' + p.desc).toLowerCase();
         return query.split(/\s+/).every(function (w) { return hay.indexOf(w) !== -1; });
     }
-    function renderNav(all) {
-        var total = products.length;
-        var opts = [{ k: 'all', label: 'All systems', n: total }].concat(all.map(function (g) { return { k: g.name, label: g.name, n: g.items.length }; }));
-        sideEl.innerHTML = opts.map(function (o) {
-            return '<li><button type="button" data-k="' + esc(o.k) + '" aria-current="' + (current === o.k) + '"><span>' + esc(o.label) + '</span><span class="n">' + o.n + '</span></button></li>';
-        }).join('');
-        selectEl.innerHTML = opts.map(function (o) {
-            return '<option value="' + esc(o.k) + '"' + (current === o.k ? ' selected' : '') + '>' + esc(o.label) + ' (' + o.n + ')</option>';
-        }).join('');
+    function navBtn(sys, sub, label, n, on) {
+        return '<button type="button" data-sys="' + esc(sys) + '" data-sub="' + esc(sub) + '" aria-current="' + on + '"><span>' + esc(label) + '</span><span class="n">' + n + '</span></button>';
     }
-    function render() {
-        var all = groups(products);
-        renderNav(all);
-        countEl.innerHTML = '<strong>' + products.length.toLocaleString('en-US') + ' parts</strong> fit this machine.';
-
-        var list = products.filter(function (p) { return (current === 'all' || p.sys === current) && matches(p); });
-        var gs = groups(list);
-        var label = current === 'all' ? 'all systems' : current;
+    // Side list: systems; the picked system opens its part types underneath. Small screens get
+    // a System dropdown plus a Part type dropdown once a system with types is picked.
+    function renderNav(everything) {
+        var all = groups(everything);
+        var html = '<li>' + navBtn('all', '', 'All systems', everything.length, current === 'all') + '</li>';
+        var openTypes = [];
+        all.forEach(function (g) {
+            html += '<li>' + navBtn(g.name, '', g.name, g.items.length, current === g.name && !currentSub);
+            if (current === g.name) {
+                openTypes = types(g.items);
+                if (openTypes.length > 1) {
+                    html += '<ul class="sbm-side__subs">' + openTypes.map(function (t) {
+                        return '<li>' + navBtn(g.name, t.name, typeLabel(t.name), t.items.length, currentSub === t.name) + '</li>';
+                    }).join('') + '</ul>';
+                }
+            }
+            html += '</li>';
+        });
+        sideEl.innerHTML = html;
+        selectEl.innerHTML = '<option value="all"' + (current === 'all' ? ' selected' : '') + '>All systems (' + everything.length + ')</option>' +
+            all.map(function (g) {
+                return '<option value="' + esc(g.name) + '"' + (current === g.name ? ' selected' : '') + '>' + esc(g.name) + ' (' + g.items.length + ')</option>';
+            }).join('');
+        selectEl.disabled = false;
+        if (current !== 'all' && openTypes.length > 1) {
+            var n = openTypes.reduce(function (s, t) { return s + t.items.length; }, 0);
+            subSelEl.innerHTML = '<option value="">All ' + esc(current) + ' parts (' + n + ')</option>' + openTypes.map(function (t) {
+                return '<option value="' + esc(t.name) + '"' + (currentSub === t.name ? ' selected' : '') + '>' + esc(typeLabel(t.name)) + ' (' + t.items.length + ')</option>';
+            }).join('');
+            subWrapEl.classList.add('is-on');
+        } else {
+            subWrapEl.classList.remove('is-on');
+        }
+    }
+    // What the current view puts on screen: each system with its part types and its rows.
+    // A picked system shows every row under a heading per part type. "All systems" shows a
+    // short preview of each system's card, in one of three styles (CARD_STYLE; add ?sbm=a, b
+    // or c to the page URL to compare):
+    //   b: the top PREVIEW_TYPES part types, each with a heading and its first PREVIEW_ROWS parts
+    //   a: one line of part-type links, then the first SHOW parts
+    //   c: no part types on the card (side list only), the first SHOW parts
+    var CARD_STYLE = 'c';
+    var PREVIEW_TYPES = 3, PREVIEW_ROWS = 2, JUMP_LINKS = 6;
+    var forced = /[?&]sbm=([abc])\b/.exec(location.search);
+    if (forced) CARD_STYLE = forced[1];
+    function view() {
+        var everything = live();
+        var list = everything.filter(function (e) {
+            return (current === 'all' || e.sys === current) && (!currentSub || subKey(e) === currentSub) && matches(e);
+        });
+        var collapse = current === 'all' && !query;
+        return {
+            everything: everything, list: list, collapse: collapse,
+            systems: groups(list).map(function (g) {
+                var ts = types(g.items);
+                var ordered = ts.length ? [].concat.apply([], ts.map(function (t) { return t.items; })) : g.items;
+                var out = { name: g.name, total: g.items.length, types: ts, preview: null, shown: ordered };
+                if (collapse && CARD_STYLE === 'b' && ts.length > 1) {
+                    out.preview = ts.slice(0, PREVIEW_TYPES).map(function (t) { return { name: t.name, n: t.items.length, items: t.items.slice(0, PREVIEW_ROWS) }; });
+                    out.shown = [].concat.apply([], out.preview.map(function (p) { return p.items; }));
+                } else if (collapse) {
+                    out.shown = ordered.slice(0, SHOW);
+                }
+                return out;
+            })
+        };
+    }
+    function linkBtn(sys, sub, text) {
+        return '<button type="button" class="sbm-link" data-sys="' + esc(sys) + '" data-sub="' + esc(sub) + '">' + text + '</button>';
+    }
+    // Phones (under 768px wide) get tap-through lists instead of the long page: the systems,
+    // then a system's part types, then the parts. Add ?sbmphone=off to the URL to compare.
+    var PHONE_LIST = !/[?&]sbmphone=off\b/.test(location.search);
+    var phoneMq = window.matchMedia('(max-width: 767px)');
+    var sysAll = false; // phone: "all parts" of a system picked instead of one part type
+    function phone() { return PHONE_LIST && phoneMq.matches; }
+    function dirMode() {
+        if (!phone() || query) return null;
+        if (current === 'all') return 'systems';
+        if (!currentSub && !sysAll && types(live().filter(function (e) { return e.sys === current; })).length > 1) return 'types';
+        return null;
+    }
+    function dirBtn(sys, sub, label, n, cls) {
+        return '<li' + (cls ? ' class="' + cls + '"' : '') + '><button type="button" data-sys="' + esc(sys) + '" data-sub="' + esc(sub) + '"><span>' + esc(label) + '</span>' +
+            (n == null ? '' : '<span class="n">' + n + '</span>') + '</button></li>';
+    }
+    function back(sys, text) {
+        return '<p class="sbm-back">' + linkBtn(sys, '', '&lsaquo; ' + esc(text)) + '</p>';
+    }
+    function directory(mode, everything) {
+        if (mode === 'systems') {
+            return '<section class="sbm-group sbm-dir"><h2>Systems <span>' + everything.length + ' parts</span></h2><ul>' +
+                groups(everything).map(function (g) { return dirBtn(g.name, '', g.name, g.items.length); }).join('') + '</ul></section>';
+        }
+        var items = everything.filter(function (e) { return e.sys === current; });
+        return back('all', 'All systems') +
+            '<section class="sbm-group sbm-dir"><h2>' + esc(current) + ' <span>' + items.length + ' parts</span></h2><ul>' +
+            dirBtn(current, '!all', 'See all ' + items.length + ' parts', null, 'sbm-dir__all') +
+            types(items).map(function (t) { return dirBtn(current, t.name, typeLabel(t.name), t.items.length); }).join('') + '</ul></section>';
+    }
+    function shownIds() {
+        if (query || dirMode()) return [];
+        var out = [];
+        view().systems.forEach(function (g) { g.shown.forEach(function (e) { out.push(e.id); }); });
+        return out;
+    }
+    function rows(items) { return '<ul class="sbm-rows">' + items.map(row).join('') + '</ul>'; }
+    function draw() {
+        var v = view();
+        renderNav(v.everything);
+        countEl.innerHTML = '<strong>' + v.everything.length.toLocaleString('en-US') + ' parts</strong> fit this machine.';
+        var label = current === 'all' ? 'all systems' : current + (currentSub ? ': ' + typeLabel(currentSub) : '');
         statusEl.textContent = query
-            ? list.length + ' of ' + products.length + ' parts match "' + searchEl.value.trim() + '" in ' + label + '.'
-            : (current === 'all' ? '' : list.length + ' parts in ' + current + '.');
-        if (!list.length) {
-            groupsEl.innerHTML = '<p class="sbm-empty">No parts match. Try a different word or part number, or call <a href="tel:8009097060">1-800-909-7060</a>.</p>';
+            ? v.list.length + ' of ' + v.everything.length + ' parts match "' + searchEl.value.trim() + '" in ' + label + '.'
+            : (current === 'all' ? '' : v.list.length + ' parts in ' + label + '.');
+        app.classList.toggle('sbm-phone', phone());
+        var dm = dirMode();
+        if (dm) {
+            statusEl.textContent = '';
+            groupsEl.innerHTML = directory(dm, v.everything);
             return;
         }
-        var collapse = current === 'all' && !query;
-        groupsEl.innerHTML = gs.map(function (g) {
-            var full = !collapse || expanded[g.name];
-            var items = full ? g.items : g.items.slice(0, SHOW);
-            return '<section class="sbm-group"><h2>' + esc(g.name) + ' <span>' + g.items.length + ' parts</span></h2>' +
-                '<ul class="sbm-rows">' + items.map(row).join('') + '</ul>' +
-                (items.length < g.items.length ? '<button type="button" class="sbm-more" data-more="' + esc(g.name) + '">Show all ' + g.items.length + ' ' + esc(g.name) + ' parts</button>' : '') +
-                '</section>';
+        // Phone, parts on screen: a way back up the lists.
+        var up = '';
+        if (phone() && current !== 'all' && !query) {
+            var hasTypes = types(v.everything.filter(function (e) { return e.sys === current; })).length > 1;
+            up = hasTypes ? back(current, current) : back('all', 'All systems');
+        }
+        if (!v.list.length) {
+            groupsEl.innerHTML = up + '<p class="sbm-empty">No parts match. Try a different word or part number, or call <a href="tel:8009097060">1-800-909-7060</a>.</p>';
+            return;
+        }
+        groupsEl.innerHTML = up + v.systems.map(function (g) {
+            var body;
+            if (g.preview) {
+                body = g.preview.map(function (p) {
+                    return '<div class="sbm-sub"><h3>' + esc(typeLabel(p.name)) + ' ' +
+                        (p.items.length < p.n ? linkBtn(g.name, p.name, 'See all ' + p.n) : '<span>' + p.n + (p.n === 1 ? ' part' : ' parts') + '</span>') +
+                        '</h3>' + rows(p.items) + '</div>';
+                }).join('') +
+                    '<button type="button" class="sbm-more sbm-alltypes" data-sys="' + esc(g.name) + '" data-sub="">See all ' + g.types.length + ' part types (' + g.total + ' parts)</button>';
+            } else if (v.collapse) {
+                var jump = '';
+                if (CARD_STYLE === 'a' && g.types.length > 1) {
+                    jump = '<p class="sbm-jump">Jump to: ' + g.types.slice(0, JUMP_LINKS).map(function (t) {
+                        return linkBtn(g.name, t.name, esc(typeLabel(t.name)) + ' (' + t.items.length + ')');
+                    }).join(' &middot; ') +
+                        (g.types.length > JUMP_LINKS ? ' &middot; ' + linkBtn(g.name, '', (g.types.length - JUMP_LINKS) + ' more') : '') + '</p>';
+                }
+                body = jump + rows(g.shown) +
+                    (g.shown.length < g.total ? '<button type="button" class="sbm-more" data-sys="' + esc(g.name) + '" data-sub="">Show all ' + g.total + ' ' + esc(g.name) + ' parts' + (CARD_STYLE === 'c' && g.types.length > 1 ? ', by part type' : '') + '</button>' : '');
+            } else if (g.types.length) {
+                body = g.types.map(function (t) {
+                    return '<div class="sbm-sub"><h3>' + esc(typeLabel(t.name)) + ' <span>' + t.items.length + ' parts</span></h3>' + rows(t.items) + '</div>';
+                }).join('');
+            } else {
+                body = rows(g.shown);
+            }
+            return '<section class="sbm-group"><h2>' + esc(g.name) + ' <span>' + g.total + ' parts</span></h2>' + body + '</section>';
         }).join('');
     }
-    function pick(k) {
-        current = k;
+    // Draw now; if the view needs rows that haven't loaded yet (picked before the background load
+    // finished), fetch just those and draw again.
+    function render() {
+        draw();
+        if (allLoaded) return;
+        var missing = shownIds().filter(function (id) { return !byId[id] && !gone[id]; });
+        if (missing.length) fetchDetails(missing).then(draw);
+    }
+    // Each pick is a browser history step, so the phone's Back button goes back up the lists
+    // (systems <- part types <- parts) instead of leaving the page.
+    function apply(sys, sub) {
+        current = sys;
+        sysAll = sub === '!all';
+        currentSub = sysAll ? '' : (sub || '');
         render();
         var top = app.getBoundingClientRect().top;
-        if (top < 0) window.scrollTo(0, window.pageYOffset + top - (window.innerWidth < 801 ? 110 : 160));
+        if (top < 0 || phone()) window.scrollTo(0, window.pageYOffset + top - (window.innerWidth < 801 ? 110 : 160));
     }
-    sideEl.addEventListener('click', function (e) {
-        var b = e.target.closest('button');
-        if (b) pick(b.getAttribute('data-k'));
+    function pick(sys, sub) {
+        apply(sys, sub);
+        try { history.pushState({ sbm: [sys, sub || ''] }, ''); } catch (e) { /* old browsers: no history steps */ }
+    }
+    window.addEventListener('popstate', function (e) {
+        var s = e.state && e.state.sbm;
+        apply(s ? s[0] : 'all', s ? s[1] : '');
     });
-    selectEl.addEventListener('change', function () { pick(selectEl.value); });
+    phoneMq.addListener(function () { if (entries.length) draw(); });
+    function onPick(e) {
+        var b = e.target.closest('button[data-sys]');
+        if (b) pick(b.getAttribute('data-sys'), b.getAttribute('data-sub'));
+    }
+    sideEl.addEventListener('click', onPick);
+    groupsEl.addEventListener('click', onPick);
+    selectEl.addEventListener('change', function () { pick(selectEl.value, ''); });
+    subSelEl.addEventListener('change', function () { pick(current, subSelEl.value); });
     var t;
     searchEl.addEventListener('input', function () {
         clearTimeout(t);
         t = setTimeout(function () { query = searchEl.value.trim().toLowerCase(); render(); }, 150);
     });
-    groupsEl.addEventListener('click', function (e) {
-        var b = e.target.closest('.sbm-more');
-        if (!b) return;
-        expanded[b.getAttribute('data-more')] = true;
-        render();
-    });
 
-    function gql(query, variables) {
+    function gql(q, variables) {
         return fetch('/graphql', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ query: query, variables: variables })
+            body: JSON.stringify({ query: q, variables: variables })
         }).then(function (r) { return r.json(); });
     }
+    // Details for these IDs, 50 per call, all calls at once. Returns the raw nodes too.
+    var inFlight = {};
+    function fetchDetails(ids) {
+        var raw = {};
+        var calls = [];
+        var todo = ids.filter(function (id) { return !byId[id] && !gone[id] && !inFlight[id]; });
+        for (var i = 0; i < todo.length; i += 50) {
+            (function (chunk) {
+                chunk.forEach(function (id) { inFlight[id] = 1; });
+                calls.push(gql(Q_DETAIL, { ids: chunk }).then(function (d) {
+                    d.data.site.products.edges.forEach(function (e) {
+                        raw[e.node.entityId] = e.node;
+                        byId[e.node.entityId] = toPart(e.node);
+                    });
+                    chunk.forEach(function (id) { delete inFlight[id]; if (!raw[id]) gone[id] = 1; });
+                }));
+            })(todo.slice(i, i + 50));
+        }
+        return Promise.all(calls).then(function () { return raw; });
+    }
+    function finish() {
+        allLoaded = true;
+        searchEl.disabled = false;
+        draw();
+    }
+
+    // Slow path (no index, or a stale one): page through every product ID, fetching details
+    // for each page as it arrives, and work out each part's system in the browser.
     var barEl = document.getElementById('sbm-bar');
     var progEl = document.getElementById('sbm-progress-text');
-    var total = 0, order = [], byId = {}, pending = [];
-    function progress() {
-        var got = Object.keys(byId).length;
-        if (!total) return;
-        barEl.style.width = Math.max(5, Math.round(100 * got / total)) + '%';
-        progEl.textContent = got + ' of ' + total;
-    }
-    function details(ids) {
-        var p = gql(Q_DETAIL, { ids: ids }).then(function (d) {
-            d.data.site.products.edges.forEach(function (e) { byId[e.node.entityId] = e.node; });
-            progress();
-        });
-        pending.push(p);
-        return p;
-    }
-    function pageIds(after) {
-        return gql(Q_IDS, { id: catId, after: after || null }).then(function (d) {
-            var cat = d.data.site.category, conn = cat.products;
-            if (!after) {
-                setType(cat.breadcrumbs.edges.map(function (b) { return b.node.name; }));
-                total = conn.collectionInfo.totalItems;
-                countEl.innerHTML = '<strong>' + total.toLocaleString('en-US') + ' parts</strong> fit this machine.';
-            }
-            var ids = conn.edges.map(function (e) { return e.node.entityId; });
-            order = order.concat(ids);
-            if (ids.length) details(ids);
-            if (conn.pageInfo.hasNextPage) return pageIds(conn.pageInfo.endCursor);
-        });
-    }
-    pageIds(null)
-        .then(function () { return Promise.all(pending); })
-        .then(function () {
-            order.forEach(function (id) {
-                var n = byId[id];
-                if (!n) return;
-                var cf = n.customFields.edges[0];
-                products.push({
-                    name: n.name, sku: n.sku, path: n.path,
-                    img: n.defaultImage && n.defaultImage.url, alt: n.defaultImage && n.defaultImage.altText,
-                    price: money(n.prices), desc: cf ? cf.node.value : '', sys: systemOf(n)
-                });
+    function slowPath(total) {
+        var order = [], pending = [], raw = {};
+        function progress() {
+            var got = Object.keys(raw).length;
+            barEl.style.width = Math.max(5, Math.round(100 * got / total)) + '%';
+            progEl.textContent = got + ' of ' + total;
+        }
+        function page(after) {
+            return gql(Q_IDS, { id: catId, after: after || null }).then(function (d) {
+                var conn = d.data.site.category.products;
+                var ids = conn.edges.map(function (e) { return e.node.entityId; });
+                order = order.concat(ids);
+                if (ids.length) pending.push(fetchDetails(ids).then(function (r) {
+                    for (var k in r) raw[k] = r[k];
+                    progress();
+                }));
+                if (conn.pageInfo.hasNextPage) return page(conn.pageInfo.endCursor);
             });
-            if (!products.length) throw new Error('no products');
-            done = true;
-            selectEl.disabled = false;
-            searchEl.disabled = false;
-            render();
-        })
-        .catch(function () {
-            // Something failed: fall back to the plain server-rendered list.
-            root.classList.add('sbm-failed');
+        }
+        return page(null).then(function () { return Promise.all(pending); }).then(function () {
+            entries = [];
+            order.forEach(function (id) {
+                if (!raw[id]) return;
+                var c = systemOf(raw[id]);
+                entries.push({ id: id, sys: c[0], sub: c[1] });
+            });
+            if (!entries.length) throw new Error('no products');
+            finish();
         });
+    }
+
+    gql(Q_INDEX, { id: catId }).then(function (d) {
+        var cat = d.data.site.category;
+        setType(cat.breadcrumbs.edges.map(function (b) { return b.node.name; }));
+        var total = cat.products.collectionInfo.totalItems;
+        countEl.innerHTML = '<strong>' + total.toLocaleString('en-US') + ' parts</strong> fit this machine.';
+        var idx = null;
+        try { idx = JSON.parse(cat.metafields.edges[0].node.value); } catch (e) { idx = null; }
+        if (!idx || idx.v !== 2 || idx.total !== total) return slowPath(total);
+        entries = [];
+        idx.groups.forEach(function (g) {
+            g[1].forEach(function (t) { t[1].forEach(function (id) { entries.push({ id: id, sys: g[0], sub: t[0] }); }); });
+        });
+        // The rows on screen first, drawn once; then the rest in the background.
+        return fetchDetails(shownIds()).then(function () {
+            draw();
+            return fetchDetails(entries.map(function (e) { return e.id; }));
+        }).then(finish);
+    }).catch(function () {
+        // Something failed: fall back to the plain server-rendered list.
+        root.classList.add('sbm-failed');
+    });
 })();
 </script>
 {{/partial}}
