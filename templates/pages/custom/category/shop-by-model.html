@@ -1,0 +1,330 @@
+---
+category:
+    products:
+        limit: 100
+---
+{{!-- Shop by Model page (Dec 2026): one category per machine model, products assigned by script
+      from the fitment report. Server-renders a plain product list (search engines + no-JS
+      fallback), then JS loads every product in the category via the Storefront GraphQL API and
+      regroups them by system: the product's category one level under this page's
+      equipment-type category, e.g. "Case Backhoe Parts" or "Dozer Parts – John Deere Aftermarket".
+      Layout: systems list in a left column on desktop (sticky inside its own column, never over
+      the parts), a dropdown on smaller screens. The site header already draws the breadcrumb. --}}
+{{#partial "head"}}
+    {{#if pagination.category.previous}}<link rel="prev" href="{{pagination.category.previous}}">{{/if}}
+    {{#if pagination.category.next}}<link rel="next" href="{{pagination.category.next}}">{{/if}}
+{{/partial}}
+
+{{#partial "pagename"}}listpage sbm{{/partial}}
+
+{{#partial "page"}}
+<div class="category-header">
+    <div class="category-header__inner">
+        <h1 class="category-header__title">{{category.name}}</h1>
+        <p class="sbm-count" id="sbm-count" aria-live="polite">Every part we carry that fits this machine.</p>
+    </div>
+</div>
+
+<div class="sbm-info">
+    {{#if category.description}}<div class="sbm-intro">{{{category.description}}}</div>{{/if}}
+    <p class="sbm-note"><strong>Check your serial number.</strong> Some parts change partway through production. Read the notes on each listing, or call <a href="tel:8009097060">1-800-909-7060</a> and we'll confirm the fit.</p>
+</div>
+
+<meta id="sbm-sf-token" content="{{settings.storefront_api.token}}">
+<div id="sbm-app" class="sbm-layout" data-cat="{{category.id}}" hidden>
+    <aside class="sbm-side" aria-label="Systems">
+        <div class="sbm-side__inner">
+            <h2 class="sbm-side__title">Systems</h2>
+            <ul class="sbm-side__list" id="sbm-side"></ul>
+        </div>
+    </aside>
+    <div class="sbm-main">
+        <div class="sbm-toolbar">
+            <label class="sbm-field sbm-field--select">
+                <span>System</span>
+                <select id="sbm-select"></select>
+            </label>
+            <label class="sbm-field sbm-field--search">
+                <span>Search these parts</span>
+                <input type="search" id="sbm-search" placeholder="Part name or part number" autocomplete="off">
+            </label>
+        </div>
+        <p class="sbm-status" id="sbm-status" aria-live="polite"></p>
+        <div id="sbm-groups"></div>
+    </div>
+</div>
+
+{{!-- Fallback list: what Google and no-JS browsers see. Hidden once the grouped view loads. --}}
+<div id="sbm-fallback" class="sbm-fallback">
+    <ul class="sbm-list">
+        {{#each category.products}}
+        <li><a href="{{url}}">{{name}}</a> <span class="sbm-list-sku">Part # {{sku}}</span></li>
+        {{/each}}
+    </ul>
+    {{> components/common/paginator pagination.category}}
+</div>
+
+<style>
+.sbm .page-heading { display: none; }
+.sbm .category-header { margin-left: 21px; margin-right: 21px; }
+.sbm-count { margin: 6px 0 0; color: #fff; font-size: 18px; font-weight: 600; }
+.sbm-count strong { color: #ffbe00; }
+.sbm-info { margin: 18px 21px 0; max-width: 960px; }
+.sbm-intro, .sbm-intro p { font-size: 17px; line-height: 1.55; color: #222; margin: 0 0 10px; }
+.sbm-note { margin: 0; font-size: 16px; line-height: 1.5; color: #222; background: #fff8e0; border-left: 4px solid #ffbe00; padding: 10px 14px; }
+.sbm-note a, .sbm-intro a { color: #8a6100; font-weight: 700; text-decoration: underline; }
+.sbm a[href^="tel:"] { white-space: nowrap; }
+
+.sbm-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; margin: 24px 21px 48px; }
+/* The aside stretches to the full height of the parts list so its inner box can stay sticky. */
+.sbm-layout[hidden] { display: none; }
+
+/* Systems column: sticky inside its own column, scrolls on its own if long. */
+.sbm-side__inner { position: sticky; top: 150px; max-height: calc(100vh - 170px); overflow-y: auto; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
+.sbm-side__title { margin: 0; padding: 12px 14px; font-size: 18px; background: #1a1a1a; color: #fff; text-transform: uppercase; letter-spacing: .02em; }
+.sbm-side__list { list-style: none; margin: 0; padding: 6px 0; }
+.sbm-side__list button { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-left: 4px solid transparent; padding: 9px 14px; font-size: 16px; line-height: 1.3; color: #1a1a1a; cursor: pointer; }
+.sbm-side__list button:hover { background: #f4f4f2; }
+.sbm-side__list button[aria-current="true"] { border-left-color: #ffbe00; background: #fff8e0; font-weight: 700; }
+.sbm-side__list button:focus-visible { outline: 3px solid #8a6100; outline-offset: -3px; }
+.sbm-side__list .n { color: #555; font-weight: 400; flex-shrink: 0; }
+
+.sbm-toolbar { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
+.sbm-field { display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 700; color: #222; margin: 0; }
+.sbm-field--search { flex: 1 1 280px; max-width: 460px; }
+.sbm-field select, .sbm-field input { box-sizing: border-box; font-size: 16px; min-height: 44px; padding: 8px 12px; border: 2px solid #1a1a1a; border-radius: 4px; background: #fff; color: #1a1a1a; font-weight: 400; width: 100%; }
+.sbm-field input:focus, .sbm-field select:focus { outline: 3px solid #ffbe00; outline-offset: 1px; }
+.sbm-field--select { display: none; flex: 1 1 260px; }
+.sbm-status { font-size: 16px; color: #444; margin: 0 0 6px; min-height: 1.4em; }
+
+.sbm-group { margin-top: 18px; }
+.sbm-group h2 { font-size: 22px; margin: 0; padding: 10px 0 8px; border-bottom: 3px solid #ffbe00; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.sbm-group h2 span { font-size: 16px; font-weight: 600; color: #444; white-space: nowrap; }
+.sbm-rows { list-style: none; margin: 0; padding: 0; }
+.sbm-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid #e3e3e3; }
+.sbm-row__img { display: block; width: 84px; height: 84px; background: #f4f4f2; border-radius: 4px; overflow: hidden; }
+.sbm-row__img img { width: 100%; height: 100%; object-fit: contain; }
+.sbm-row__name { font-size: 17px; font-weight: 700; line-height: 1.3; color: #1a1a1a; text-decoration: none; }
+.sbm-row__name:hover { text-decoration: underline; }
+.sbm-row__meta { font-size: 15px; color: #444; margin-top: 3px; }
+.sbm-row__price { font-size: 20px; font-weight: 700; color: #1a1a1a; white-space: nowrap; text-align: right; }
+.sbm-row__btn { display: inline-block; background: #ffbe00; color: #1a1a1a; font-weight: 700; font-size: 16px; padding: 10px 16px; border-radius: 4px; text-decoration: none; white-space: nowrap; }
+.sbm-row__btn:hover { background: #e6ab00; color: #1a1a1a; }
+.sbm-more { margin-top: 12px; font-size: 16px; font-weight: 700; min-height: 44px; padding: 8px 16px; border: 2px solid #1a1a1a; background: #fff; border-radius: 4px; cursor: pointer; }
+.sbm-more:hover { background: #fff8e0; }
+.sbm-empty { font-size: 17px; padding: 20px 0; }
+
+.sbm-fallback { margin: 20px 21px 40px; }
+.sbm-list { list-style: none; margin: 0; padding: 0; columns: 2 320px; }
+.sbm-list li { padding: 6px 0; font-size: 16px; break-inside: avoid; }
+.sbm-list a { color: #8a6100; font-weight: 700; text-decoration: underline; }
+.sbm-list-sku { color: #555; font-size: 15px; }
+
+@media (max-width: 1023px) {
+    .sbm-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .sbm-side { display: none; }
+    .sbm-field--select { display: flex; }
+}
+@media (max-width: 767px) {
+    .sbm .category-header, .sbm-info, .sbm-layout, .sbm-fallback { margin-left: 11px; margin-right: 11px; }
+    .sbm .category-header { margin-top: 0; }
+    .sbm-row { grid-template-columns: 72px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
+    .sbm-row__img { width: 72px; height: 72px; grid-row: span 2; }
+    .sbm-row__buy { display: flex; justify-content: space-between; align-items: center; gap: 10px; grid-column: 2; }
+    .sbm-row__price { text-align: left; }
+}
+@media (min-width: 768px) {
+    .sbm-row__buy { display: contents; }
+}
+</style>
+
+<script>
+(function () {
+    var app = document.getElementById('sbm-app');
+    var tokenEl = document.getElementById('sbm-sf-token');
+    var token = tokenEl ? tokenEl.getAttribute('content') : '';
+    if (!app || !token) return;
+    var catId = parseInt(app.getAttribute('data-cat'), 10);
+    var sideEl = document.getElementById('sbm-side');
+    var selectEl = document.getElementById('sbm-select');
+    var searchEl = document.getElementById('sbm-search');
+    var statusEl = document.getElementById('sbm-status');
+    var groupsEl = document.getElementById('sbm-groups');
+    var countEl = document.getElementById('sbm-count');
+    var fallback = document.getElementById('sbm-fallback');
+    var SHOW = 6; // rows shown per system in the "All systems" view before "Show all"
+
+    var Q = 'query($id:Int!,$after:String){site{category(entityId:$id){breadcrumbs(depth:10){edges{node{name}}} products(first:50,after:$after){pageInfo{hasNextPage endCursor} edges{node{' +
+        'entityId name sku path defaultImage{url(width:200) altText} prices{price{value currencyCode}} ' +
+        'customFields(names:["ListDescription"]){edges{node{name value}}} ' +
+        'categories(first:20){edges{node{breadcrumbs(depth:10){edges{node{name}}}}}}' +
+        '}}}}}}';
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function money(p) {
+        if (!p || !p.price) return '';
+        return '$' + p.price.value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    // System = the product's category one level under this page's equipment-type category
+    // (the 2nd breadcrumb of this page, e.g. "Case Backhoe Parts", "Dozer Parts – John Deere
+    // Aftermarket"), minus the brand and type words ("JD Dozer Track Parts" -> "Track Parts").
+    // GraphQL breadcrumbs(depth:N) returns the DEEPEST N levels, so ask for 10 to get the whole
+    // trail from the root. Skip the model pages themselves ("... by Model"), Specs, and prefer
+    // a real system over "Used Parts".
+    var RENAME = { 'Rear Backhoe': 'Backhoe Boom, Dipper, Pins & Bushings' };
+    var BRAND = /^(?:john\s+deere|deere|jd|case\s+ih|case|cat|caterpillar|ford|new\s+holland|nh|ford\s*\/\s*new\s+holland|kubota|bobcat|komatsu|dresser|ih|takeuchi|jcb|volvo|hitachi|kobelco)\s+/i;
+    var typeName = '', typeRe = null;
+    function setType(crumbs) {
+        typeName = crumbs[1] || '';
+        var noun = typeName.replace(/\s*parts\b.*$/i, '');
+        for (var i = 0; i < 3; i++) noun = noun.replace(BRAND, '');
+        noun = noun.trim();
+        noun = noun.replace(/[^A-Za-z ]/g, '').trim();
+        typeRe = noun ? new RegExp('^' + noun.split(/\s+/).join('\\s+') + '\\s+', 'i') : null;
+    }
+    function clean(s) {
+        for (var i = 0; i < 3; i++) s = s.replace(BRAND, '');
+        if (typeRe) s = s.replace(typeRe, '');
+        s = s.replace(/^&\s*/, '').trim();
+        return RENAME[s] || (s.charAt(0).toUpperCase() + s.slice(1));
+    }
+    function systemOf(node) {
+        var found = [];
+        (node.categories.edges || []).forEach(function (e) {
+            var crumbs = e.node.breadcrumbs.edges.map(function (b) { return b.node.name; });
+            if (crumbs.length < 3 || crumbs[1] !== typeName) return;
+            if (/by model$/i.test(crumbs[2]) || /specs/i.test(crumbs[2])) return;
+            found.push(clean(crumbs[2]));
+        });
+        var real = found.filter(function (s) { return !/^used parts$/i.test(s); });
+        return real[0] || found[0] || 'Other Parts';
+    }
+    var products = [];
+    var current = 'all';
+    var expanded = {};
+    var query = '';
+    var done = false;
+
+    function groups(list) {
+        var map = {};
+        list.forEach(function (p) { (map[p.sys] = map[p.sys] || []).push(p); });
+        return Object.keys(map).map(function (k) { return { name: k, items: map[k] }; })
+            .sort(function (a, b) {
+                if (a.name === 'Other Parts') return 1;
+                if (b.name === 'Other Parts') return -1;
+                return b.items.length - a.items.length;
+            });
+    }
+    function row(p) {
+        var img = p.img ? '<img loading="lazy" src="' + esc(p.img) + '" alt="' + esc(p.alt || p.name) + '">' : '';
+        return '<li class="sbm-row"><a class="sbm-row__img" href="' + esc(p.path) + '" tabindex="-1" aria-hidden="true">' + img + '</a>' +
+            '<div><a class="sbm-row__name" href="' + esc(p.path) + '">' + esc(p.name) + '</a>' +
+            '<div class="sbm-row__meta">' + (p.desc ? esc(p.desc) + ' &middot; ' : '') + 'Part # ' + esc(p.sku) + '</div></div>' +
+            '<div class="sbm-row__buy"><div class="sbm-row__price">' + esc(p.price) + '</div>' +
+            '<a class="sbm-row__btn" href="' + esc(p.path) + '">View Details</a></div></li>';
+    }
+    function matches(p) {
+        if (!query) return true;
+        var hay = (p.name + ' ' + p.sku + ' ' + p.desc).toLowerCase();
+        return query.split(/\s+/).every(function (w) { return hay.indexOf(w) !== -1; });
+    }
+    function renderNav(all) {
+        var total = products.length;
+        var opts = [{ k: 'all', label: 'All systems', n: total }].concat(all.map(function (g) { return { k: g.name, label: g.name, n: g.items.length }; }));
+        sideEl.innerHTML = opts.map(function (o) {
+            return '<li><button type="button" data-k="' + esc(o.k) + '" aria-current="' + (current === o.k) + '"><span>' + esc(o.label) + '</span><span class="n">' + o.n + '</span></button></li>';
+        }).join('');
+        selectEl.innerHTML = opts.map(function (o) {
+            return '<option value="' + esc(o.k) + '"' + (current === o.k ? ' selected' : '') + '>' + esc(o.label) + ' (' + o.n + ')</option>';
+        }).join('');
+    }
+    function render() {
+        var all = groups(products);
+        renderNav(all);
+        countEl.innerHTML = '<strong>' + products.length.toLocaleString('en-US') + ' parts</strong> fit this machine' + (done ? '.' : '. Loading the rest&hellip;');
+
+        var list = products.filter(function (p) { return (current === 'all' || p.sys === current) && matches(p); });
+        var gs = groups(list);
+        var label = current === 'all' ? 'all systems' : current;
+        statusEl.textContent = query
+            ? list.length + ' of ' + products.length + ' parts match "' + searchEl.value.trim() + '" in ' + label + '.'
+            : (current === 'all' ? '' : list.length + ' parts in ' + current + '.');
+        if (!list.length) {
+            groupsEl.innerHTML = '<p class="sbm-empty">No parts match. Try a different word or part number, or call <a href="tel:8009097060">1-800-909-7060</a>.</p>';
+            return;
+        }
+        var collapse = current === 'all' && !query;
+        groupsEl.innerHTML = gs.map(function (g) {
+            var full = !collapse || expanded[g.name];
+            var items = full ? g.items : g.items.slice(0, SHOW);
+            return '<section class="sbm-group"><h2>' + esc(g.name) + ' <span>' + g.items.length + ' parts</span></h2>' +
+                '<ul class="sbm-rows">' + items.map(row).join('') + '</ul>' +
+                (items.length < g.items.length ? '<button type="button" class="sbm-more" data-more="' + esc(g.name) + '">Show all ' + g.items.length + ' ' + esc(g.name) + ' parts</button>' : '') +
+                '</section>';
+        }).join('');
+    }
+    function pick(k) {
+        current = k;
+        render();
+        var top = app.getBoundingClientRect().top;
+        if (top < 0) window.scrollTo(0, window.pageYOffset + top - (window.innerWidth < 801 ? 110 : 160));
+    }
+    sideEl.addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (b) pick(b.getAttribute('data-k'));
+    });
+    selectEl.addEventListener('change', function () { pick(selectEl.value); });
+    var t;
+    searchEl.addEventListener('input', function () {
+        clearTimeout(t);
+        t = setTimeout(function () { query = searchEl.value.trim().toLowerCase(); render(); }, 150);
+    });
+    groupsEl.addEventListener('click', function (e) {
+        var b = e.target.closest('.sbm-more');
+        if (!b) return;
+        expanded[b.getAttribute('data-more')] = true;
+        render();
+    });
+
+    function load(after) {
+        fetch('/graphql', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ query: Q, variables: { id: catId, after: after || null } })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            var conn = d && d.data && d.data.site && d.data.site.category && d.data.site.category.products;
+            if (!conn) throw new Error('no data');
+            if (!after) setType(d.data.site.category.breadcrumbs.edges.map(function (b) { return b.node.name; }));
+            conn.edges.forEach(function (e) {
+                var n = e.node;
+                var cf = n.customFields.edges[0];
+                products.push({
+                    name: n.name, sku: n.sku, path: n.path,
+                    img: n.defaultImage && n.defaultImage.url, alt: n.defaultImage && n.defaultImage.altText,
+                    price: money(n.prices), desc: cf ? cf.node.value : '', sys: systemOf(n)
+                });
+            });
+            done = !conn.pageInfo.hasNextPage;
+            if (fallback) fallback.style.display = 'none';
+            app.hidden = false;
+            render();
+            if (!done) load(conn.pageInfo.endCursor);
+        })
+        .catch(function () {
+            // Keep whatever loaded; if nothing did, the server-rendered list stays visible.
+            done = true;
+            if (products.length) render();
+        });
+    }
+    load(null);
+})();
+</script>
+{{/partial}}
+{{> layout/base}}

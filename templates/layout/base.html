@@ -18,6 +18,12 @@
               so each is unique. --}}
         <title>{{#contains head.title "Broken Tractor"}}{{truncate head.title 60}}{{else}}{{truncate head.title 60}} | Broken Tractor{{/contains}}{{#if pagination.blog.current '>' 1}} - Page {{pagination.blog.current}}{{/if}}</title>
         {{{ head.meta_tags }}}
+        {{!-- Keep search results and the Thanks / Search Result web pages out of Google.
+              "follow" still lets Google crawl the product links on them. --}}
+        {{#if page_type '===' 'search'}}<meta name="robots" content="noindex, follow">{{/if}}
+        {{#if page_type '===' 'page'}}{{#if page.title '===' 'Thanks '}}<meta name="robots" content="noindex, follow">{{/if}}{{#if page.title '===' 'Search Result'}}<meta name="robots" content="noindex, follow">{{/if}}{{/if}}
+        {{!-- /categories: BigCommerce's built-in "all categories" route renders the category template with no category. --}}
+        {{#if page_type '===' 'category'}}{{#unless category.id}}<meta name="robots" content="noindex, follow">{{/unless}}{{/if}}
         {{!-- BigCommerce emits Open Graph tags for products and blog posts but NOT for
               category pages, so shared category links get no preview card. Fill the gap:
               category image when set, BT logo as the fallback share image. --}}

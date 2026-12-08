@@ -11,5 +11,18 @@
     {{/each}}
   </ul>
 </div>
+{{#if breadcrumbs.length '>' 1}}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {{#each breadcrumbs}}
+    { "@type": "ListItem", "position": {{add @index 1}}, "name": {{{json name}}}{{#if url}}, "item": {{{json url}}}{{/if}} }{{#unless @last}},{{/unless}}
+    {{/each}}
+  ]
+}
+</script>
+{{/if}}
 
 {{> components/common/breadcrumbs-collapse}}

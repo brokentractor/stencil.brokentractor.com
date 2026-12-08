@@ -142,6 +142,27 @@
         }
     }
 
+    // Slogan under the keyword H1 (Dec 2026): was the H1 itself.
+    &__tagline {
+        font-family: $industry, "Oswald", sans-serif;
+        font-weight: 700;
+        font-size: clamp(18px, 2.2vw, 24px);
+        line-height: 1.2;
+        text-transform: uppercase;
+        color: #fff;
+        margin: 0 0 14px;
+        text-align: center;
+
+        @include breakpoint("medium") {
+            text-align: left;
+        }
+
+        em {
+            font-style: italic;
+            color: #ffbe00;
+        }
+    }
+
     &__trust {
         display: flex;
         flex-wrap: wrap;

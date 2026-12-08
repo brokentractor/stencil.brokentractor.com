@@ -745,6 +745,12 @@ function btNormalizeModelSpacing(q) {
     // customer to the model-aware search — brand + model, which the re-ranker then
     // orders fitment-first and the category facets let them narrow within.
     function btShopUrl(m) {
+        // Shop by Model page when this model has one (BT_MODEL_PAGES in machine-models.js),
+        // else the search results page as before.
+        var pages = window.BT_MODEL_PAGES || {};
+        var key = String(m.brand || '').toLowerCase() + '|' +
+            String(m.model || '').toUpperCase().replace(/\s*SUPER\s*/g, 'S').replace(/\s+/g, '');
+        if (pages[key]) return pages[key];
         return '/search.php?search_query=' + encodeURIComponent((m.brand + ' ' + m.model).trim());
     }
 

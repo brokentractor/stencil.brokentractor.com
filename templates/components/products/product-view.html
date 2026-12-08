@@ -316,6 +316,16 @@
                         </div>
                     </form>
 
+                    {{#if settings.show_wishlist}}
+                    <form action="{{product.add_to_wishlist_url}}" class="form form-wishlist bt-wishlist-add" method="post" data-wishlist-add>
+                        <input type="hidden" name="variation_id" value="">
+                        <button type="submit" class="bt-wishlist-btn">
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                            Add to Wish List
+                        </button>
+                    </form>
+                    {{/if}}
+
                     <div style="clear: both;"></div>
                     {{#if product.can_purchase}}
                     <h2 class="preorder-banner shipping-message" style="margin-top:0; font-family: industry;">
@@ -425,12 +435,16 @@
 {
   "@context": "https://schema.org",
   "@type": "Product",
-  "name": "{{product.title}}",
-  "sku": "{{product.sku}}",
-  "description": "{{strip_tags product.description}}",
+  {{!-- strip_tags is not a Stencil helper (it rendered blank); sanitize is. json escapes
+        quotes in titles like 3/4" so the block stays valid. --}}
+  "name": {{{json product.title}}},
+  "sku": {{{json product.sku}}},
+  {{#if product.mpn}}"mpn": {{{json product.mpn}}},{{/if}}
+  {{!-- space before every closing tag so "Glance</h4><p>Ford" doesn't become "GlanceFord" --}}
+  "description": {{{json (ellipsis (sanitize (strReplace product.description '</' ' </')) 1000)}}},
   "brand": {
     "@type": "Brand",
-    "name": "{{product.brand.name}}"
+    "name": {{{json product.brand.name}}}
   },
   "image": [
   "{{getImage product.main_image 'product_size'}}"

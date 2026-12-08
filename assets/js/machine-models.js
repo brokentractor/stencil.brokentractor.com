@@ -3954,3 +3954,32 @@ window.BT_MODELS = {
   "822", "830", "845", "853E", "860", "890", "D860", "H845B", "L845B", "L855", "LX830D", "S860"
   ]
 };
+
+// Shop by Model pages (Dec 2026 pilot): saved machine -> its model page. Key = brand|model,
+// model normalized (upper case, "Super " -> "S", no spaces) so "580 Super L" and "580SL" match.
+// btShopUrl() in footer.html uses these; models not listed keep the search link.
+window.BT_MODEL_PAGES = {
+  'case|580L':  '/c/case-580l-backhoe-parts/',
+  'case|580SL': '/c/case-580-super-l-backhoe-parts/',
+  'case|580M':  '/c/case-580m-backhoe-parts/',
+  'case|580K':  '/c/case-580k-backhoe-parts/',
+  'case|580SM': '/c/case-580-super-m-backhoe-parts/',
+  'case|580B': '/c/case-580b-backhoe-parts/',
+  'case|580C': '/c/case-580c-backhoe-parts/',
+  'case|580D': '/c/case-580d-backhoe-parts/',
+  'case|580SE': '/c/case-580-super-e-backhoe-parts/',
+  'case|580N': '/c/case-580n-backhoe-parts/',
+  'case|1845C': '/c/case-1845c-skid-steer-parts/',
+  'john deere|310C': '/c/john-deere-310c-backhoe-parts/',
+  'john deere|310D': '/c/john-deere-310d-backhoe-parts/',
+  'john deere|310E': '/c/john-deere-310e-backhoe-parts/',
+  'john deere|310G': '/c/john-deere-310g-backhoe-parts/',
+  'john deere|310J': '/c/john-deere-310j-backhoe-parts/',
+  'john deere|310SG': '/c/john-deere-310sg-backhoe-parts/',
+  'john deere|410G': '/c/john-deere-410g-backhoe-parts/',
+  'john deere|450G': '/c/john-deere-450g-dozer-parts/',
+  'john deere|450J': '/c/john-deere-450j-dozer-parts/',
+  'john deere|550G': '/c/john-deere-550g-dozer-parts/',
+  'john deere|650G': '/c/john-deere-650g-dozer-parts/',
+  'john deere|650J': '/c/john-deere-650j-dozer-parts/',
+  'case|580E': '/c/case-580-super-e-backhoe-parts/'};
