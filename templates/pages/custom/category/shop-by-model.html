@@ -58,6 +58,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
 .sbm-toolbar { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
 .sbm-field { display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 700; color: #222; margin: 0; }
 .sbm-field--search { flex: 1 1 280px; max-width: 460px; }
+.sbm-field--sort { flex: 0 1 240px; }
 .sbm-field select, .sbm-field input { box-sizing: border-box; font-size: 16px; min-height: 44px; padding: 8px 12px; border: 2px solid #1a1a1a; background: #fff; color: #1a1a1a; font-weight: 400; width: 100%; }
 /* appearance:none removes the browser's own arrow, so draw one: dropdowns must look like dropdowns. */
 .sbm .sbm-field select { padding-right: 42px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1.5 1.5l6.5 6.5 6.5-6.5' fill='none' stroke='%231a1a1a' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat right 14px center; background-size: 16px 10px; cursor: pointer; }
@@ -239,6 +240,16 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                 <span>Search these parts</span>
                 <input type="search" id="sbm-search" placeholder="Part name or part number" autocomplete="off" disabled>
             </label>
+            <label class="sbm-field sbm-field--sort">
+                <span>Sort by</span>
+                <select id="sbm-sort" disabled>
+                    <option value="">Best match</option>
+                    <option value="price-asc">Price: low to high</option>
+                    <option value="price-desc">Price: high to low</option>
+                    <option value="name-asc">Name: A to Z</option>
+                    <option value="name-desc">Name: Z to A</option>
+                </select>
+            </label>
             <button type="button" class="sbm-clear" id="sbm-clear">Clear filters</button>
         </div>
         <p class="sbm-status" id="sbm-status" aria-live="polite"></p>
@@ -278,6 +289,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var subSelEl = document.getElementById('sbm-sub');
     var subWrapEl = subSelEl.parentNode;
     var searchEl = document.getElementById('sbm-search');
+    var sortEl = document.getElementById('sbm-sort');
     var statusEl = document.getElementById('sbm-status');
     var groupsEl = document.getElementById('sbm-groups');
     var countEl = document.getElementById('sbm-count');
@@ -394,6 +406,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var current = 'all';
     var currentSub = '';
     var query = '';
+    var sortBy = ''; // '' = index order; price-asc | price-desc | name-asc | name-desc
     var allLoaded = false;
     // Which part-type sections the shopper has opened (key "system|type"); kept across redraws.
     var opened = {};
@@ -426,7 +439,8 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         return {
             name: n.name, sku: n.sku, path: n.path,
             img: n.defaultImage && n.defaultImage.url, alt: n.defaultImage && n.defaultImage.altText,
-            price: money(n.prices), desc: cf ? cf.node.value : ''
+            price: money(n.prices), desc: cf ? cf.node.value : '',
+            priceVal: n.prices && n.prices.price ? n.prices.price.value : null
         };
     }
     var SKEL = '<li class="sbm-row sbm-skel-row"><span class="sbm-row__img"></span><span class="sbm-skel-lines"><i></i><i></i></span></li>';
@@ -516,6 +530,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         var list = everything.filter(function (e) {
             return (current === 'all' || e.sys === current) && (!currentSub || subKey(e) === currentSub) && matches(e);
         });
+        if (sortBy) list = sorted(list);
         var collapse = current === 'all' && !query;
         return {
             everything: everything, list: list, collapse: collapse,
@@ -534,6 +549,20 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                 return out;
             })
         };
+    }
+    // Sort the parts inside each system / part type (groups keep their own order).
+    // Parts with no price go last either way.
+    function sorted(list) {
+        var by = sortBy.split('-'), dir = by[1] === 'desc' ? -1 : 1;
+        return list.slice().sort(function (a, b) {
+            var p = byId[a.id], q = byId[b.id];
+            if (!p || !q) return (p ? -1 : 0) + (q ? 1 : 0);
+            if (by[0] === 'price') {
+                if (p.priceVal == null || q.priceVal == null) return (p.priceVal == null) - (q.priceVal == null);
+                return dir * (p.priceVal - q.priceVal);
+            }
+            return dir * p.name.localeCompare(q.name, 'en', { numeric: true, sensitivity: 'base' });
+        });
     }
     function linkBtn(sys, sub, text) {
         return '<button type="button" class="sbm-link" data-sys="' + esc(sys) + '" data-sub="' + esc(sub) + '">' + text + '</button>';
@@ -729,6 +758,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     });
     selectEl.addEventListener('change', function () { pick(selectEl.value, ''); });
     subSelEl.addEventListener('change', function () { pick(current, subSelEl.value); });
+    sortEl.addEventListener('change', function () { sortBy = sortEl.value; render(); });
     var t;
     searchEl.addEventListener('input', function () {
         clearTimeout(t);
@@ -766,6 +796,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     function finish() {
         allLoaded = true;
         searchEl.disabled = false;
+        sortEl.disabled = false;
         draw();
     }
 

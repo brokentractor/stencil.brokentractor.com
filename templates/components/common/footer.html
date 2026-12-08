@@ -744,13 +744,20 @@ function btNormalizeModelSpacing(q) {
     // "Garage" on-ramp: a saved machine has no dedicated BC page, so we send the
     // customer to the model-aware search — brand + model, which the re-ranker then
     // orders fitment-first and the category facets let them narrow within.
-    function btShopUrl(m) {
-        // Shop by Model page when this model has one (BT_MODEL_PAGES in machine-models.js),
-        // else the search results page as before.
+    // Shop by Model page for a machine (BT_MODEL_PAGES in machine-models.js), or ''.
+    // Typed key first ('case|dozer|450'), since the same number can be a dozer and a
+    // skid steer; then the plain 'brand|model' key the backhoe pages use.
+    window.btModelPageFor = function (m) {
         var pages = window.BT_MODEL_PAGES || {};
-        var key = String(m.brand || '').toLowerCase() + '|' +
-            String(m.model || '').toUpperCase().replace(/\s*SUPER\s*/g, 'S').replace(/\s+/g, '');
-        if (pages[key]) return pages[key];
+        var brand = String(m.brand || '').toLowerCase();
+        var model = String(m.model || '').toUpperCase().replace(/\s*SUPER\s*/g, 'S').replace(/\s+/g, '');
+        var type = String(m.type || '').toLowerCase().replace(brand, '').replace(/\s*parts.*$/, '').trim();
+        return (type && pages[brand + '|' + type + '|' + model]) || pages[brand + '|' + model] || '';
+    };
+    function btShopUrl(m) {
+        // Shop by Model page when this model has one, else the search results page as before.
+        var page = window.btModelPageFor(m);
+        if (page) return page;
         return '/search.php?search_query=' + encodeURIComponent((m.brand + ' ' + m.model).trim());
     }
 
@@ -925,10 +932,7 @@ function btNormalizeModelSpacing(q) {
     var shopWrap  = document.getElementById('mm-shop-model-wrap');
     var shopLink  = document.getElementById('mm-shop-model');
     function modelPageFor(m) {
-        var pages = window.BT_MODEL_PAGES || {};
-        var key = String(m.brand || '').toLowerCase() + '|' +
-            String(m.model || '').toUpperCase().replace(/\s*SUPER\s*/g, 'S').replace(/\s+/g, '');
-        return pages[key] || '';
+        return window.btModelPageFor ? window.btModelPageFor(m) : '';
     }
     function currentMachine() {
         var brandOpt = brandSel.options[brandSel.selectedIndex];
