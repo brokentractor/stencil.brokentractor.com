@@ -88,6 +88,18 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
 /* A picked system: a heading per part type. */
 .sbm-sub h3 { font-size: 18px; font-weight: 700; color: #1a1a1a; margin: 18px 0 0; padding: 0 0 6px; border-bottom: 1px solid #bbb; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-transform: none; letter-spacing: 0; }
 .sbm-sub h3 span { font-size: 15px; font-weight: 600; color: #444; white-space: nowrap; }
+/* A picked system: each part type folds open/closed (closed by default; open while searching). */
+.sbm-fold { border-bottom: 1px solid #bbb; }
+.sbm-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; font-size: 18px; font-weight: 700; color: #1a1a1a; }
+.sbm-fold > summary::-webkit-details-marker { display: none; }
+.sbm-fold > summary::before { content: '+'; flex: 0 0 28px; height: 28px; line-height: 26px; text-align: center; border: 2px solid #1a1a1a; font-size: 22px; font-weight: 700; }
+.sbm-fold[open] > summary::before { content: '\2212'; background: #ffbe00; border-color: #ffbe00; }
+.sbm-fold > summary:hover .sbm-fold__name { text-decoration: underline; }
+.sbm-fold > summary:focus-visible { outline: 3px solid #ffbe00; outline-offset: 2px; }
+.sbm-fold__name { flex: 1 1 auto; }
+.sbm-fold__n { font-size: 15px; font-weight: 600; color: #444; white-space: nowrap; }
+.sbm-fold .sbm-rows { margin: 0 0 10px; }
+.sbm-foldall { margin: 12px 0 2px; }
 .sbm-status { font-size: 16px; color: #444; margin: 0 0 6px; min-height: 1.4em; }
 
 .sbm-group { margin-top: 18px; background: #fff; border: 1px solid #ddd; padding: 6px 20px 16px; }
@@ -328,6 +340,9 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var currentSub = '';
     var query = '';
     var allLoaded = false;
+    // Which part-type sections the shopper has opened (key "system|type"); kept across redraws.
+    var opened = {};
+    function isOpen(sys, type) { return !!query || !!opened[sys + '|' + type]; }
 
     function live() { return entries.filter(function (e) { return !gone[e.id]; }); }
     function subKey(e) { return e.sub || '*'; } // '*' = parts sitting straight in the system
@@ -531,10 +546,18 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                 }
                 body = jump + rows(g.shown) +
                     (g.shown.length < g.total ? '<button type="button" class="sbm-more" data-sys="' + esc(g.name) + '" data-sub="">Show all ' + g.total + ' ' + esc(g.name) + ' parts' + (CARD_STYLE === 'c' && g.types.length > 1 ? ', by part type' : '') + '</button>' : '');
+            } else if (g.types.length > 1) {
+                var allOpen = g.types.every(function (t) { return isOpen(g.name, t.name); });
+                body = (query ? '' : '<p class="sbm-foldall"><button type="button" class="sbm-link" data-foldall="' + (allOpen ? '0' : '1') + '">' +
+                    (allOpen ? 'Close all part types' : 'Open all ' + g.types.length + ' part types') + '</button></p>') +
+                    g.types.map(function (t) {
+                        var n = t.items.length;
+                        return '<details class="sbm-fold" data-fold="' + esc(g.name + '|' + t.name) + '"' + (isOpen(g.name, t.name) ? ' open' : '') + '>' +
+                            '<summary><span class="sbm-fold__name">' + esc(typeLabel(t.name)) + '</span><span class="sbm-fold__n">' + n + (n === 1 ? ' part' : ' parts') + '</span></summary>' +
+                            rows(t.items) + '</details>';
+                    }).join('');
             } else if (g.types.length) {
-                body = g.types.map(function (t) {
-                    return '<div class="sbm-sub"><h3>' + esc(typeLabel(t.name)) + ' <span>' + t.items.length + ' parts</span></h3>' + rows(t.items) + '</div>';
-                }).join('');
+                body = rows(g.types[0].items);
             } else {
                 body = rows(g.shown);
             }
@@ -574,6 +597,25 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     }
     sideEl.addEventListener('click', onPick);
     groupsEl.addEventListener('click', onPick);
+    // Remember open/closed part types (toggle doesn't bubble, so listen in the capture phase).
+    groupsEl.addEventListener('toggle', function (e) {
+        var d = e.target;
+        if (!d.getAttribute || !d.getAttribute('data-fold') || query) return;
+        if (d.open) opened[d.getAttribute('data-fold')] = 1; else delete opened[d.getAttribute('data-fold')];
+        var fa = d.closest('.sbm-group') && d.closest('.sbm-group').querySelector('[data-foldall]');
+        if (fa) {
+            var all = d.closest('.sbm-group').querySelectorAll('.sbm-fold');
+            var allOpen = Array.prototype.every.call(all, function (x) { return x.open; });
+            fa.setAttribute('data-foldall', allOpen ? '0' : '1');
+            fa.textContent = allOpen ? 'Close all part types' : 'Open all ' + all.length + ' part types';
+        }
+    }, true);
+    groupsEl.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-foldall]');
+        if (!b) return;
+        var open = b.getAttribute('data-foldall') === '1';
+        Array.prototype.forEach.call(b.closest('.sbm-group').querySelectorAll('.sbm-fold'), function (d) { d.open = open; });
+    });
     selectEl.addEventListener('change', function () { pick(selectEl.value, ''); });
     subSelEl.addEventListener('change', function () { pick(current, subSelEl.value); });
     var t;
