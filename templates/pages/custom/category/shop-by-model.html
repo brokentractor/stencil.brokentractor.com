@@ -97,7 +97,9 @@ category:
 .sbm-field--select { display: none; flex: 1 1 260px; }
 .sbm-status { font-size: 16px; color: #444; margin: 0 0 6px; min-height: 1.4em; }
 
-.sbm-group { margin-top: 18px; }
+.sbm-group { margin-top: 18px; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 6px 20px 16px; }
+.sbm-group:first-child { margin-top: 4px; }
+.sbm-rows .sbm-row:last-child { border-bottom: 0; }
 .sbm-group h2 { font-size: 22px; margin: 0; padding: 10px 0 8px; border-bottom: 3px solid #ffbe00; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .sbm-group h2 span { font-size: 16px; font-weight: 600; color: #444; white-space: nowrap; }
 .sbm-rows { list-style: none; margin: 0; padding: 0; }
@@ -128,6 +130,7 @@ category:
 @media (max-width: 767px) {
     .sbm .category-header, .sbm-info, .sbm-layout, .sbm-fallback { margin-left: 11px; margin-right: 11px; }
     .sbm .category-header { margin-top: 0; }
+    .sbm-group { padding: 4px 12px 12px; }
     .sbm-row { grid-template-columns: 72px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
     .sbm-row__img { width: 72px; height: 72px; grid-row: span 2; }
     .sbm-row__buy { display: flex; justify-content: space-between; align-items: center; gap: 10px; grid-column: 2; }
