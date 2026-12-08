@@ -11,61 +11,11 @@ category:
       Layout: systems list in a left column on desktop (sticky inside its own column, never over
       the parts), a dropdown on smaller screens. The site header already draws the breadcrumb. --}}
 {{#partial "head"}}
-    {{#if pagination.category.previous}}<link rel="prev" href="{{pagination.category.previous}}">{{/if}}
-    {{#if pagination.category.next}}<link rel="next" href="{{pagination.category.next}}">{{/if}}
-{{/partial}}
-
-{{#partial "pagename"}}listpage sbm{{/partial}}
-
-{{#partial "page"}}
-<div class="category-header">
-    <div class="category-header__inner">
-        <h1 class="category-header__title">{{category.name}}</h1>
-        <p class="sbm-count" id="sbm-count" aria-live="polite">Every part we carry that fits this machine.</p>
-    </div>
-</div>
-
-<div class="sbm-info">
-    {{#if category.description}}<div class="sbm-intro">{{{category.description}}}</div>{{/if}}
-    <p class="sbm-note"><strong>Check your serial number.</strong> Some parts change partway through production. Read the notes on each listing, or call <a href="tel:8009097060">1-800-909-7060</a> and we'll confirm the fit.</p>
-</div>
-
-<meta id="sbm-sf-token" content="{{settings.storefront_api.token}}">
-<div id="sbm-app" class="sbm-layout" data-cat="{{category.id}}" hidden>
-    <aside class="sbm-side" aria-label="Systems">
-        <div class="sbm-side__inner">
-            <h2 class="sbm-side__title">Systems</h2>
-            <ul class="sbm-side__list" id="sbm-side"></ul>
-        </div>
-    </aside>
-    <div class="sbm-main">
-        <div class="sbm-toolbar">
-            <label class="sbm-field sbm-field--select">
-                <span>System</span>
-                <select id="sbm-select"></select>
-            </label>
-            <label class="sbm-field sbm-field--search">
-                <span>Search these parts</span>
-                <input type="search" id="sbm-search" placeholder="Part name or part number" autocomplete="off">
-            </label>
-        </div>
-        <p class="sbm-status" id="sbm-status" aria-live="polite"></p>
-        <div id="sbm-groups"></div>
-    </div>
-</div>
-
-{{!-- Fallback list: what Google and no-JS browsers see. Hidden once the grouped view loads. --}}
-<div id="sbm-fallback" class="sbm-fallback">
-    <ul class="sbm-list">
-        {{#each category.products}}
-        <li><a href="{{url}}">{{name}}</a> <span class="sbm-list-sku">Part # {{sku}}</span></li>
-        {{/each}}
-    </ul>
-    {{> components/common/paginator pagination.category}}
-</div>
-
 <style>
 .sbm .page-heading { display: none; }
+/* House style: sharp corners on everything (buttons, fields, cards, placeholders). */
+.sbm-layout *, .sbm-info *, .sbm-fallback * { border-radius: 0; }
+.sbm-field input[type="search"] { -webkit-appearance: none; appearance: none; }
 .sbm .category-header { margin-left: 21px; margin-right: 21px; }
 .sbm-count { margin: 6px 0 0; color: #fff; font-size: 18px; font-weight: 600; }
 .sbm-count strong { color: #ffbe00; }
@@ -77,10 +27,24 @@ category:
 
 .sbm-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; margin: 24px 21px 48px; }
 /* The aside stretches to the full height of the parts list so its inner box can stay sticky. */
-.sbm-layout[hidden] { display: none; }
+html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
+.sbm-js .sbm-fallback { display: none; }
+.sbm-js.sbm-failed .sbm-fallback { display: block; }
+/* Placeholders shown while parts load: same sizes as the real rows, so nothing moves. */
+.sbm-skel-item { padding: 9px 14px; }
+.sbm-skel-item span, .sbm-skel-lines i { display: block; height: 16px; background: linear-gradient(90deg, #eee 25%, #f6f6f6 50%, #eee 75%); background-size: 200% 100%; animation: sbm-shimmer 1.2s infinite linear; }
+.sbm-skel-item:nth-child(3n) span { width: 70%; } .sbm-skel-item:nth-child(3n+1) span { width: 85%; }
+.sbm-skel-row { min-height: 84px; }
+.sbm-skel-row .sbm-row__img { animation: sbm-shimmer 1.2s infinite linear; background: linear-gradient(90deg, #eee 25%, #f6f6f6 50%, #eee 75%); background-size: 200% 100%; }
+.sbm-skel-lines { display: flex; flex-direction: column; gap: 10px; grid-column: 2 / -1; }
+.sbm-skel-lines i:first-child { width: 75%; height: 18px; } .sbm-skel-lines i:last-child { width: 40%; }
+.sbm-progress { height: 6px; background: #eee; margin: 10px 0 4px; overflow: hidden; }
+.sbm-progress span { display: block; height: 100%; width: 5%; background: #ffbe00; transition: width .3s; }
+@keyframes sbm-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .sbm-skel-item span, .sbm-skel-lines i, .sbm-skel-row .sbm-row__img { animation: none; } }
 
 /* Systems column: sticky inside its own column, scrolls on its own if long. */
-.sbm-side__inner { position: sticky; top: 150px; max-height: calc(100vh - 170px); overflow-y: auto; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
+.sbm-side__inner { position: sticky; top: 150px; max-height: calc(100vh - 170px); overflow-y: auto; border: 1px solid #ddd; background: #fff; }
 .sbm-side__title { margin: 0; padding: 12px 14px; font-size: 18px; background: #1a1a1a; color: #fff; text-transform: uppercase; letter-spacing: .02em; }
 .sbm-side__list { list-style: none; margin: 0; padding: 6px 0; }
 .sbm-side__list button { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-left: 4px solid transparent; padding: 9px 14px; font-size: 16px; line-height: 1.3; color: #1a1a1a; cursor: pointer; }
@@ -92,27 +56,27 @@ category:
 .sbm-toolbar { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 8px; }
 .sbm-field { display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 700; color: #222; margin: 0; }
 .sbm-field--search { flex: 1 1 280px; max-width: 460px; }
-.sbm-field select, .sbm-field input { box-sizing: border-box; font-size: 16px; min-height: 44px; padding: 8px 12px; border: 2px solid #1a1a1a; border-radius: 4px; background: #fff; color: #1a1a1a; font-weight: 400; width: 100%; }
+.sbm-field select, .sbm-field input { box-sizing: border-box; font-size: 16px; min-height: 44px; padding: 8px 12px; border: 2px solid #1a1a1a; background: #fff; color: #1a1a1a; font-weight: 400; width: 100%; }
 .sbm-field input:focus, .sbm-field select:focus { outline: 3px solid #ffbe00; outline-offset: 1px; }
 .sbm-field--select { display: none; flex: 1 1 260px; }
 .sbm-status { font-size: 16px; color: #444; margin: 0 0 6px; min-height: 1.4em; }
 
-.sbm-group { margin-top: 18px; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 6px 20px 16px; }
+.sbm-group { margin-top: 18px; background: #fff; border: 1px solid #ddd; padding: 6px 20px 16px; }
 .sbm-group:first-child { margin-top: 4px; }
 .sbm-rows .sbm-row:last-child { border-bottom: 0; }
 .sbm-group h2 { font-size: 22px; margin: 0; padding: 10px 0 8px; border-bottom: 3px solid #ffbe00; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .sbm-group h2 span { font-size: 16px; font-weight: 600; color: #444; white-space: nowrap; }
 .sbm-rows { list-style: none; margin: 0; padding: 0; }
 .sbm-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid #e3e3e3; }
-.sbm-row__img { display: block; width: 84px; height: 84px; background: #f4f4f2; border-radius: 4px; overflow: hidden; }
+.sbm-row__img { display: block; width: 84px; height: 84px; background: #f4f4f2; overflow: hidden; }
 .sbm-row__img img { width: 100%; height: 100%; object-fit: contain; }
 .sbm-row__name { font-size: 17px; font-weight: 700; line-height: 1.3; color: #1a1a1a; text-decoration: none; }
 .sbm-row__name:hover { text-decoration: underline; }
 .sbm-row__meta { font-size: 15px; color: #444; margin-top: 3px; }
 .sbm-row__price { font-size: 20px; font-weight: 700; color: #1a1a1a; white-space: nowrap; text-align: right; }
-.sbm-row__btn { display: inline-block; background: #ffbe00; color: #1a1a1a; font-weight: 700; font-size: 16px; padding: 10px 16px; border-radius: 4px; text-decoration: none; white-space: nowrap; }
+.sbm-row__btn { display: inline-block; background: #ffbe00; color: #1a1a1a; font-weight: 700; font-size: 16px; padding: 10px 16px; text-decoration: none; white-space: nowrap; }
 .sbm-row__btn:hover { background: #e6ab00; color: #1a1a1a; }
-.sbm-more { margin-top: 12px; font-size: 16px; font-weight: 700; min-height: 44px; padding: 8px 16px; border: 2px solid #1a1a1a; background: #fff; border-radius: 4px; cursor: pointer; }
+.sbm-more { margin-top: 12px; font-size: 16px; font-weight: 700; min-height: 44px; padding: 8px 16px; border: 2px solid #1a1a1a; background: #fff; cursor: pointer; }
 .sbm-more:hover { background: #fff8e0; }
 .sbm-empty { font-size: 17px; padding: 20px 0; }
 
@@ -140,13 +104,78 @@ category:
     .sbm-row__buy { display: contents; }
 }
 </style>
+    {{#if pagination.category.previous}}<link rel="prev" href="{{pagination.category.previous}}">{{/if}}
+    {{#if pagination.category.next}}<link rel="next" href="{{pagination.category.next}}">{{/if}}
+{{/partial}}
+
+{{#partial "pagename"}}listpage sbm{{/partial}}
+
+{{#partial "page"}}
+<div class="category-header">
+    <div class="category-header__inner">
+        <h1 class="category-header__title">{{category.name}}</h1>
+        <p class="sbm-count" id="sbm-count" aria-live="polite">Every part we carry that fits this machine.</p>
+    </div>
+</div>
+
+<div class="sbm-info">
+    {{#if category.description}}<div class="sbm-intro">{{{category.description}}}</div>{{/if}}
+    <p class="sbm-note"><strong>Check your serial number.</strong> Some parts change partway through production. Read the notes on each listing, or call <a href="tel:8009097060">1-800-909-7060</a> and we'll confirm the fit.</p>
+</div>
+
+<meta id="sbm-sf-token" content="{{settings.storefront_api.token}}">
+{{!-- JS on: show the placeholder layout right away and hide the plain list, so nothing jumps.
+      The real list is drawn once, when every part has loaded. --}}
+<script>document.documentElement.classList.add('sbm-js');</script>
+<div id="sbm-app" class="sbm-layout" data-cat="{{category.id}}">
+    <aside class="sbm-side" aria-label="Systems">
+        <div class="sbm-side__inner">
+            <h2 class="sbm-side__title">Systems</h2>
+            <ul class="sbm-side__list" id="sbm-side"><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li><li class="sbm-skel-item"><span></span></li></ul>
+        </div>
+    </aside>
+    <div class="sbm-main">
+        <div class="sbm-toolbar">
+            <label class="sbm-field sbm-field--select">
+                <span>System</span>
+                <select id="sbm-select" disabled><option>Loading systems&hellip;</option></select>
+            </label>
+            <label class="sbm-field sbm-field--search">
+                <span>Search these parts</span>
+                <input type="search" id="sbm-search" placeholder="Part name or part number" autocomplete="off" disabled>
+            </label>
+        </div>
+        <p class="sbm-status" id="sbm-status" aria-live="polite"></p>
+        <div id="sbm-groups">
+            <section class="sbm-group sbm-group--loading">
+                <h2>Loading parts&hellip; <span id="sbm-progress-text"></span></h2>
+                <div class="sbm-progress" aria-hidden="true"><span id="sbm-bar"></span></div>
+                <ul class="sbm-rows"><li class="sbm-row sbm-skel-row"><span class="sbm-row__img"></span><span class="sbm-skel-lines"><i></i><i></i></span></li><li class="sbm-row sbm-skel-row"><span class="sbm-row__img"></span><span class="sbm-skel-lines"><i></i><i></i></span></li><li class="sbm-row sbm-skel-row"><span class="sbm-row__img"></span><span class="sbm-skel-lines"><i></i><i></i></span></li><li class="sbm-row sbm-skel-row"><span class="sbm-row__img"></span><span class="sbm-skel-lines"><i></i><i></i></span></li><li class="sbm-row sbm-skel-row"><span class="sbm-row__img"></span><span class="sbm-skel-lines"><i></i><i></i></span></li><li class="sbm-row sbm-skel-row"><span class="sbm-row__img"></span><span class="sbm-skel-lines"><i></i><i></i></span></li></ul>
+            </section>
+        </div>
+    </div>
+</div>
+
+{{!-- Fallback list: what Google and no-JS browsers see. Hidden once the grouped view loads. --}}
+<div id="sbm-fallback" class="sbm-fallback">
+    <ul class="sbm-list">
+        {{#each category.products}}
+        <li><a href="{{url}}">{{name}}</a> <span class="sbm-list-sku">Part # {{sku}}</span></li>
+        {{/each}}
+    </ul>
+    {{> components/common/paginator pagination.category}}
+</div>
+
+
 
 <script>
 (function () {
     var app = document.getElementById('sbm-app');
     var tokenEl = document.getElementById('sbm-sf-token');
     var token = tokenEl ? tokenEl.getAttribute('content') : '';
-    if (!app || !token) return;
+    var root = document.documentElement;
+    if (!app) return;
+    if (!token) { root.classList.add('sbm-failed'); return; }
     var catId = parseInt(app.getAttribute('data-cat'), 10);
     var sideEl = document.getElementById('sbm-side');
     var selectEl = document.getElementById('sbm-select');
@@ -157,11 +186,17 @@ category:
     var fallback = document.getElementById('sbm-fallback');
     var SHOW = 6; // rows shown per system in the "All systems" view before "Show all"
 
-    var Q = 'query($id:Int!,$after:String){site{category(entityId:$id){breadcrumbs(depth:10){edges{node{name}}} products(first:50,after:$after){pageInfo{hasNextPage endCursor} edges{node{' +
+    // Loading: one light pass pages through the category for product IDs (50 per call, in
+    // category order) and, as each page of IDs arrives, a details call for those 50 starts in
+    // parallel. Roughly half the time of paging the full details. The list is drawn once, at
+    // the end, so nothing reshuffles while it loads.
+    var Q_IDS = 'query($id:Int!,$after:String){site{category(entityId:$id){breadcrumbs(depth:10){edges{node{name}}} ' +
+        'products(first:50,after:$after){collectionInfo{totalItems} pageInfo{hasNextPage endCursor} edges{node{entityId}}}}}}';
+    var Q_DETAIL = 'query($ids:[Int!]){site{products(entityIds:$ids,first:50){edges{node{' +
         'entityId name sku path defaultImage{url(width:200) altText} prices{price{value currencyCode}} ' +
         'customFields(names:["ListDescription"]){edges{node{name value}}} ' +
         'categories(first:20){edges{node{breadcrumbs(depth:10){edges{node{name}}}}}}' +
-        '}}}}}}';
+        '}}}}}';
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -248,7 +283,7 @@ category:
     function render() {
         var all = groups(products);
         renderNav(all);
-        countEl.innerHTML = '<strong>' + products.length.toLocaleString('en-US') + ' parts</strong> fit this machine' + (done ? '.' : '. Loading the rest&hellip;');
+        countEl.innerHTML = '<strong>' + products.length.toLocaleString('en-US') + ' parts</strong> fit this machine.';
 
         var list = products.filter(function (p) { return (current === 'all' || p.sys === current) && matches(p); });
         var gs = groups(list);
@@ -293,20 +328,51 @@ category:
         render();
     });
 
-    function load(after) {
-        fetch('/graphql', {
+    function gql(query, variables) {
+        return fetch('/graphql', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ query: Q, variables: { id: catId, after: after || null } })
-        })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-            var conn = d && d.data && d.data.site && d.data.site.category && d.data.site.category.products;
-            if (!conn) throw new Error('no data');
-            if (!after) setType(d.data.site.category.breadcrumbs.edges.map(function (b) { return b.node.name; }));
-            conn.edges.forEach(function (e) {
-                var n = e.node;
+            body: JSON.stringify({ query: query, variables: variables })
+        }).then(function (r) { return r.json(); });
+    }
+    var barEl = document.getElementById('sbm-bar');
+    var progEl = document.getElementById('sbm-progress-text');
+    var total = 0, order = [], byId = {}, pending = [];
+    function progress() {
+        var got = Object.keys(byId).length;
+        if (!total) return;
+        barEl.style.width = Math.max(5, Math.round(100 * got / total)) + '%';
+        progEl.textContent = got + ' of ' + total;
+    }
+    function details(ids) {
+        var p = gql(Q_DETAIL, { ids: ids }).then(function (d) {
+            d.data.site.products.edges.forEach(function (e) { byId[e.node.entityId] = e.node; });
+            progress();
+        });
+        pending.push(p);
+        return p;
+    }
+    function pageIds(after) {
+        return gql(Q_IDS, { id: catId, after: after || null }).then(function (d) {
+            var cat = d.data.site.category, conn = cat.products;
+            if (!after) {
+                setType(cat.breadcrumbs.edges.map(function (b) { return b.node.name; }));
+                total = conn.collectionInfo.totalItems;
+                countEl.innerHTML = '<strong>' + total.toLocaleString('en-US') + ' parts</strong> fit this machine.';
+            }
+            var ids = conn.edges.map(function (e) { return e.node.entityId; });
+            order = order.concat(ids);
+            if (ids.length) details(ids);
+            if (conn.pageInfo.hasNextPage) return pageIds(conn.pageInfo.endCursor);
+        });
+    }
+    pageIds(null)
+        .then(function () { return Promise.all(pending); })
+        .then(function () {
+            order.forEach(function (id) {
+                var n = byId[id];
+                if (!n) return;
                 var cf = n.customFields.edges[0];
                 products.push({
                     name: n.name, sku: n.sku, path: n.path,
@@ -314,19 +380,16 @@ category:
                     price: money(n.prices), desc: cf ? cf.node.value : '', sys: systemOf(n)
                 });
             });
-            done = !conn.pageInfo.hasNextPage;
-            if (fallback) fallback.style.display = 'none';
-            app.hidden = false;
+            if (!products.length) throw new Error('no products');
+            done = true;
+            selectEl.disabled = false;
+            searchEl.disabled = false;
             render();
-            if (!done) load(conn.pageInfo.endCursor);
         })
         .catch(function () {
-            // Keep whatever loaded; if nothing did, the server-rendered list stays visible.
-            done = true;
-            if (products.length) render();
+            // Something failed: fall back to the plain server-rendered list.
+            root.classList.add('sbm-failed');
         });
-    }
-    load(null);
 })();
 </script>
 {{/partial}}
