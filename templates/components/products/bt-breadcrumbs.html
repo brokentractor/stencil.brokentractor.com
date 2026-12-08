@@ -6,16 +6,21 @@
       Match is on the trail's URLs, not just the leaf (A51976's leaf is
       /c/case-480c-580c-580d-580-super-e-brake-parts/ with no "backhoe" in it).
       Category data comes from the gql query in pages/product.html. --}}
+{{!-- Shop by Model pages (any trail through a ".../...-parts-by-model/" category) are a second
+      way in, NEVER the trail (Dec 2026: salesmen were seeing "Case Backhoe Parts by Model /
+      Case 570MXT Tractor Loader Parts" on parts). If BC's own trail is one, it is replaced:
+      first by the deepest backhoe trail, else by the deepest other trail that isn't by-model. --}}
 {{assignVar 'btPick' -1}}
 {{assignVar 'btDepth' 0}}
 {{assignVar 'btDefaultBh' 'no'}}
+{{assignVar 'btDefaultModel' 'no'}}
 {{#each breadcrumbs}}{{#contains url 'backhoe'}}{{assignVar 'btDefaultBh' 'yes'}}{{/contains}}{{/each}}
+{{#each breadcrumbs}}{{#contains url 'parts-by-model'}}{{assignVar 'btDefaultModel' 'yes'}}{{assignVar 'btDefaultBh' 'no'}}{{/contains}}{{/each}}
 {{#if (getVar 'btDefaultBh') '!==' 'yes'}}
   {{#each gql.data.site.product.categories.edges}}
     {{assignVar 'btCur' @index}}
     {{assignVar 'btIsBh' 'no'}}
     {{#each node.breadcrumbs.edges}}{{#contains node.path 'backhoe'}}{{assignVar 'btIsBh' 'yes'}}{{/contains}}{{/each}}
-    {{!-- Shop by Model pages (under /c/case-backhoe-parts-by-model/) are a second way in, never the trail. --}}
     {{#each node.breadcrumbs.edges}}{{#contains node.path 'parts-by-model'}}{{assignVar 'btIsBh' 'no'}}{{/contains}}{{/each}}
     {{#if (getVar 'btIsBh') '===' 'yes'}}
       {{#if node.breadcrumbs.edges.length '>' (getVar 'btDepth')}}
@@ -24,6 +29,22 @@
       {{/if}}
     {{/if}}
   {{/each}}
+{{/if}}
+{{!-- No backhoe trail to swap in, but BC's trail is a by-model one: take the deepest other trail. --}}
+{{#if (getVar 'btPick') '<' 0}}
+{{#if (getVar 'btDefaultModel') '===' 'yes'}}
+  {{#each gql.data.site.product.categories.edges}}
+    {{assignVar 'btCur' @index}}
+    {{assignVar 'btOk' 'yes'}}
+    {{#each node.breadcrumbs.edges}}{{#contains node.path 'parts-by-model'}}{{assignVar 'btOk' 'no'}}{{/contains}}{{/each}}
+    {{#if (getVar 'btOk') '===' 'yes'}}
+      {{#if node.breadcrumbs.edges.length '>' (getVar 'btDepth')}}
+        {{assignVar 'btDepth' node.breadcrumbs.edges.length}}
+        {{assignVar 'btPick' (getVar 'btCur')}}
+      {{/if}}
+    {{/if}}
+  {{/each}}
+{{/if}}
 {{/if}}
 
 {{#if (getVar 'btPick') '>=' 0}}

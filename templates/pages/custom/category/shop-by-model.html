@@ -19,7 +19,9 @@ category:
 .sbm .category-header { margin-left: 21px; margin-right: 21px; }
 .sbm-count { margin: 6px 0 0; color: #fff; font-size: 18px; font-weight: 600; }
 .sbm-count strong { color: #ffbe00; }
-.sbm-info { margin: 18px 21px 0; max-width: 960px; }
+/* Intro + serial note on a white card attached under the dark header (no content on the grey page). */
+.sbm-info { margin: 0 21px; background: #fff; border: 1px solid #ddd; border-top: 0; padding: 18px 22px 20px; }
+.sbm-info > * { max-width: 960px; }
 .sbm-intro, .sbm-intro p { font-size: 17px; line-height: 1.55; color: #222; margin: 0 0 10px; }
 .sbm-note { margin: 0; font-size: 16px; line-height: 1.5; color: #222; background: #fff8e0; border-left: 4px solid #ffbe00; padding: 10px 14px; }
 .sbm-note a, .sbm-intro a { color: #8a6100; font-weight: 700; text-decoration: underline; }
@@ -121,6 +123,46 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
 .sbm-more:hover { background: #fff8e0; }
 .sbm-empty { font-size: 17px; padding: 20px 0; }
 
+/* Tile layout (Chance's layout A, Dec 2026): a picture tile per system above the parts list.
+   The side list and phone tap-through lists are off in this layout; the System dropdown,
+   Part type dropdown and search sit between the tiles and the parts. */
+.sbm-tilemode { grid-template-columns: minmax(0, 1fr); }
+.sbm-tilemode .sbm-side { display: none; }
+.sbm-tilemode .sbm-field--select, .sbm-tilemode .sbm-field--sub.is-on { display: flex; }
+.sbm-tilesec { display: none; margin: 0 0 18px; background: #fff; border: 1px solid #ddd; padding: 16px 20px 20px; }
+.sbm-tilemode .sbm-tilesec { display: block; }
+/* Filters + status line on one white card. */
+.sbm-tilemode .sbm-toolbar { background: #fff; border: 1px solid #ddd; border-bottom: 0; padding: 14px 20px 6px; margin: 0; }
+.sbm-tilemode .sbm-status { background: #fff; border: 1px solid #ddd; border-top: 0; padding: 4px 20px 12px; margin: 0; }
+.sbm-tilesec h2 { font-size: 22px; margin: 0 0 12px; text-transform: none; letter-spacing: 0; }
+.sbm-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.sbm-tile { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; margin: 0; background: #fff; border: 2px solid #ddd; color: #1a1a1a; text-align: left; cursor: pointer; font: inherit; }
+.sbm-tile__img { display: flex; align-items: center; justify-content: center; height: 132px; padding: 6px; background: #fff; }
+.sbm-tile__img img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.sbm-tile__name { flex: 1 1 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; background: #f4f4f2; border-top: 1px solid #ddd; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.sbm-tile__name .n { flex-shrink: 0; font-size: 15px; font-weight: 600; color: #444; }
+.sbm-tile:hover { border-color: #1a1a1a; }
+.sbm-tile:hover .sbm-tile__name span:first-child { text-decoration: underline; }
+.sbm-tile[aria-pressed="true"] { border-color: #1a1a1a; }
+.sbm-tile[aria-pressed="true"] .sbm-tile__name { background: #ffbe00; }
+.sbm-tile[aria-pressed="true"] .sbm-tile__name .n { color: #1a1a1a; }
+.sbm-tile:focus-visible { outline: 3px solid #8a6100; outline-offset: 2px; }
+.sbm-tile--skel .sbm-tile__img, .sbm-tile--skel .sbm-tile__name { background: linear-gradient(90deg, #eee 25%, #f6f6f6 50%, #eee 75%); background-size: 200% 100%; animation: sbm-shimmer 1.2s infinite linear; }
+.sbm-tile--skel .sbm-tile__name { min-height: 44px; }
+.sbm-clear { display: none; align-self: flex-end; min-height: 44px; margin: 0; padding: 8px 16px; border: 2px solid #1a1a1a; background: #fff; font-size: 16px; font-weight: 700; color: #1a1a1a; cursor: pointer; }
+.sbm-clear.is-on { display: inline-block; }
+.sbm-clear:hover { background: #fff8e0; }
+/* "All parts" in the tile layout: one fold-out section per system. */
+.sbm-fold--sys > summary { font-size: 19px; min-height: 56px; }
+.sbm-fold--sys .sbm-sub h3 { margin-top: 10px; }
+@media (max-width: 1023px) { .sbm-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+    .sbm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .sbm-tile__img { height: 92px; }
+    .sbm-tile__name { padding: 8px 10px; font-size: 15px; }
+    .sbm-tile__name .n { font-size: 14px; }
+}
+
 .sbm-fallback { margin: 20px 21px 40px; }
 .sbm-list { list-style: none; margin: 0; padding: 0; columns: 2 320px; }
 .sbm-list li { padding: 6px 0; font-size: 16px; break-inside: avoid; }
@@ -134,6 +176,10 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
 }
 @media (max-width: 767px) {
     .sbm .category-header, .sbm-info, .sbm-layout, .sbm-fallback { margin-left: 11px; margin-right: 11px; }
+    .sbm-info { padding: 14px 14px 16px; }
+    .sbm-tilesec { padding: 12px 12px 14px; }
+    .sbm-tilemode .sbm-toolbar { padding: 12px 12px 4px; }
+    .sbm-tilemode .sbm-status { padding: 4px 12px 10px; }
     .sbm .category-header { margin-top: 0; }
     .sbm-group { padding: 4px 12px 12px; }
     .sbm-row { grid-template-columns: 72px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
@@ -176,7 +222,11 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         </div>
     </aside>
     <div class="sbm-main">
-        <div class="sbm-toolbar">
+        <section class="sbm-tilesec" aria-labelledby="sbm-tiles-title">
+            <h2 id="sbm-tiles-title">Shop by system</h2>
+            <ul class="sbm-tiles" id="sbm-tiles"><li><span class="sbm-tile sbm-tile--skel"><span class="sbm-tile__img"></span><span class="sbm-tile__name"></span></span></li><li><span class="sbm-tile sbm-tile--skel"><span class="sbm-tile__img"></span><span class="sbm-tile__name"></span></span></li><li><span class="sbm-tile sbm-tile--skel"><span class="sbm-tile__img"></span><span class="sbm-tile__name"></span></span></li><li><span class="sbm-tile sbm-tile--skel"><span class="sbm-tile__img"></span><span class="sbm-tile__name"></span></span></li><li><span class="sbm-tile sbm-tile--skel"><span class="sbm-tile__img"></span><span class="sbm-tile__name"></span></span></li><li><span class="sbm-tile sbm-tile--skel"><span class="sbm-tile__img"></span><span class="sbm-tile__name"></span></span></li><li><span class="sbm-tile sbm-tile--skel"><span class="sbm-tile__img"></span><span class="sbm-tile__name"></span></span></li><li><span class="sbm-tile sbm-tile--skel"><span class="sbm-tile__img"></span><span class="sbm-tile__name"></span></span></li><li><span class="sbm-tile sbm-tile--skel"><span class="sbm-tile__img"></span><span class="sbm-tile__name"></span></span></li><li><span class="sbm-tile sbm-tile--skel"><span class="sbm-tile__img"></span><span class="sbm-tile__name"></span></span></li></ul>
+        </section>
+        <div class="sbm-toolbar" id="sbm-toolbar">
             <label class="sbm-field sbm-field--select">
                 <span>System</span>
                 <select id="sbm-select" disabled><option>Loading systems&hellip;</option></select>
@@ -189,6 +239,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                 <span>Search these parts</span>
                 <input type="search" id="sbm-search" placeholder="Part name or part number" autocomplete="off" disabled>
             </label>
+            <button type="button" class="sbm-clear" id="sbm-clear">Clear filters</button>
         </div>
         <p class="sbm-status" id="sbm-status" aria-live="polite"></p>
         <div id="sbm-groups">
@@ -231,6 +282,10 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var groupsEl = document.getElementById('sbm-groups');
     var countEl = document.getElementById('sbm-count');
     var fallback = document.getElementById('sbm-fallback');
+    var tilesEl = document.getElementById('sbm-tiles');
+    var toolbarEl = document.getElementById('sbm-toolbar');
+    var clearEl = document.getElementById('sbm-clear');
+    var tileImg = {}, pageImg = ''; // system -> picture (from the index), the page's own picture
     var SHOW = 6; // rows shown per system in the "All systems" view before "Show all"
 
     // Loading. Fast path: each model page carries an index of its product IDs already grouped
@@ -240,7 +295,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     // everything else loads right after, in the background. If the index is missing or its total
     // doesn't match the live count (parts added or removed since it was built), the slow path
     // pages through every product instead, so a stale index can never show a wrong list.
-    var Q_INDEX = 'query($id:Int!){site{category(entityId:$id){breadcrumbs(depth:10){edges{node{name}}} ' +
+    var Q_INDEX = 'query($id:Int!){site{category(entityId:$id){defaultImage{url(width:320)} breadcrumbs(depth:10){edges{node{name}}} ' +
         'metafields(namespace:"bt_sbm",keys:["index"]){edges{node{value}}} products(first:1){collectionInfo{totalItems}}}}}';
     var Q_IDS = 'query($id:Int!,$after:String){site{category(entityId:$id){' +
         'products(first:50,after:$after){pageInfo{hasNextPage endCursor} edges{node{entityId}}}}}}';
@@ -428,6 +483,18 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         } else {
             subWrapEl.classList.remove('is-on');
         }
+        if (TILES) renderTiles(all);
+        clearEl.classList.toggle('is-on', current !== 'all' || !!query);
+    }
+    // Picture tile per system; picking the picked one again goes back to all systems.
+    function renderTiles(all) {
+        tilesEl.innerHTML = all.map(function (g) {
+            var on = current === g.name;
+            var src = tileImg[g.name] || pageImg;
+            return '<li><button type="button" class="sbm-tile" data-sys="' + (on ? 'all' : esc(g.name)) + '" data-sub="" aria-pressed="' + on + '">' +
+                '<span class="sbm-tile__img">' + (src ? '<img loading="lazy" decoding="async" src="' + esc(src) + '" alt="">' : '') + '</span>' +
+                '<span class="sbm-tile__name"><span>' + esc(g.name) + '</span><span class="n">' + g.items.length + ' &rsaquo;</span></span></button></li>';
+        }).join('');
     }
     // What the current view puts on screen: each system with its part types and its rows.
     // A picked system shows every row under a heading per part type. "All systems" shows a
@@ -436,10 +503,14 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     //   b: the top PREVIEW_TYPES part types, each with a heading and its first PREVIEW_ROWS parts
     //   a: one line of part-type links, then the first SHOW parts
     //   c: no part types on the card (side list only), the first SHOW parts
-    var CARD_STYLE = 'c';
+    //   t: (default, Chance's layout A, Dec 2026) picture tiles per system on top; "All systems"
+    //      lists each system as a fold-out section below them
+    var CARD_STYLE = 't';
     var PREVIEW_TYPES = 3, PREVIEW_ROWS = 2, JUMP_LINKS = 6;
-    var forced = /[?&]sbm=([abc])\b/.exec(location.search);
+    var forced = /[?&]sbm=([abct])\b/.exec(location.search);
     if (forced) CARD_STYLE = forced[1];
+    var TILES = CARD_STYLE === 't';
+    if (TILES) app.classList.add('sbm-tilemode');
     function view() {
         var everything = live();
         var list = everything.filter(function (e) {
@@ -455,6 +526,8 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                 if (collapse && CARD_STYLE === 'b' && ts.length > 1) {
                     out.preview = ts.slice(0, PREVIEW_TYPES).map(function (t) { return { name: t.name, n: t.items.length, items: t.items.slice(0, PREVIEW_ROWS) }; });
                     out.shown = [].concat.apply([], out.preview.map(function (p) { return p.items; }));
+                } else if (collapse && TILES) {
+                    out.shown = isOpen(g.name, '#') ? ordered : [];
                 } else if (collapse) {
                     out.shown = ordered.slice(0, SHOW);
                 }
@@ -470,7 +543,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var PHONE_LIST = !/[?&]sbmphone=off\b/.test(location.search);
     var phoneMq = window.matchMedia('(max-width: 767px)');
     var sysAll = false; // phone: "all parts" of a system picked instead of one part type
-    function phone() { return PHONE_LIST && phoneMq.matches; }
+    function phone() { return PHONE_LIST && !TILES && phoneMq.matches; }
     function dirMode() {
         if (!phone() || query) return null;
         if (current === 'all') return 'systems';
@@ -527,6 +600,20 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
             groupsEl.innerHTML = up + '<p class="sbm-empty">No parts match. Try a different word or part number, or call <a href="tel:8009097060">1-800-909-7060</a>.</p>';
             return;
         }
+        if (TILES && v.collapse) {
+            groupsEl.innerHTML = '<section class="sbm-group"><h2>All parts by system <span>' + v.list.length + ' parts</span></h2>' +
+                v.systems.map(function (g) {
+                    var open = isOpen(g.name, '#');
+                    var body = !open ? '' : g.types.length > 1
+                        ? g.types.map(function (t) {
+                            return '<div class="sbm-sub"><h3>' + esc(typeLabel(t.name)) + ' <span>' + t.items.length + (t.items.length === 1 ? ' part' : ' parts') + '</span></h3>' + rows(t.items) + '</div>';
+                        }).join('')
+                        : rows(g.shown);
+                    return '<details class="sbm-fold sbm-fold--sys" data-sysfold="' + esc(g.name) + '"' + (open ? ' open' : '') + '>' +
+                        '<summary><span class="sbm-fold__name">' + esc(g.name) + '</span><span class="sbm-fold__n">' + g.total + (g.total === 1 ? ' part' : ' parts') + '</span></summary>' + body + '</details>';
+                }).join('') + '</section>';
+            return;
+        }
         groupsEl.innerHTML = up + v.systems.map(function (g) {
             var body;
             if (g.preview) {
@@ -579,8 +666,18 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         sysAll = sub === '!all';
         currentSub = sysAll ? '' : (sub || '');
         render();
-        var top = app.getBoundingClientRect().top;
-        if (top < 0 || phone()) window.scrollTo(0, window.pageYOffset + top - (window.innerWidth < 801 ? 110 : 160));
+        var target = TILES && sys !== 'all' ? toolbarEl : app;
+        var top = target.getBoundingClientRect().top;
+        var gap = window.innerWidth < 801 ? 110 : 160;
+        if (top < 0 || phone() || (TILES && sys !== 'all' && top > window.innerHeight * 0.5)) {
+            window.scrollTo(0, window.pageYOffset + top - gap);
+            // The site header shrinks once the page scrolls past it, which shifts everything up;
+            // measure again after it settles and correct.
+            setTimeout(function () {
+                var again = target.getBoundingClientRect().top;
+                if (Math.abs(again - gap) > 8) window.scrollTo(0, window.pageYOffset + again - gap);
+            }, 120);
+        }
     }
     function pick(sys, sub) {
         apply(sys, sub);
@@ -596,6 +693,20 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         if (b) pick(b.getAttribute('data-sys'), b.getAttribute('data-sub'));
     }
     sideEl.addEventListener('click', onPick);
+    tilesEl.addEventListener('click', onPick);
+    clearEl.addEventListener('click', function () {
+        searchEl.value = ''; query = '';
+        pick('all', '');
+    });
+    // System fold-outs ("All parts by system"): rows are only drawn for open systems.
+    groupsEl.addEventListener('toggle', function (e) {
+        var d = e.target;
+        if (!d.getAttribute || !d.hasAttribute('data-sysfold')) return;
+        var k = d.getAttribute('data-sysfold') + '|#';
+        if (d.open === !!opened[k]) return;
+        if (d.open) opened[k] = 1; else delete opened[k];
+        if (d.open) render();
+    }, true);
     groupsEl.addEventListener('click', onPick);
     // Remember open/closed part types (toggle doesn't bubble, so listen in the capture phase).
     groupsEl.addEventListener('toggle', function (e) {
@@ -700,7 +811,10 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         countEl.innerHTML = '<strong>' + total.toLocaleString('en-US') + ' parts</strong> fit this machine.';
         var idx = null;
         try { idx = JSON.parse(cat.metafields.edges[0].node.value); } catch (e) { idx = null; }
+        pageImg = cat.defaultImage ? cat.defaultImage.url : '';
         if (!idx || idx.v !== 2 || idx.total !== total) return slowPath(total);
+        tileImg = idx.img || {};
+        if (idx.pimg) pageImg = idx.pimg;
         entries = [];
         idx.groups.forEach(function (g) {
             g[1].forEach(function (t) { t[1].forEach(function (id) { entries.push({ id: id, sys: g[0], sub: t[0] }); }); });
