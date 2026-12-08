@@ -1186,17 +1186,67 @@ function btNormalizeModelSpacing(q) {
                 var heroTitle = hero.querySelector('.mm-hero-title');
                 var heroSub   = hero.querySelector('.mm-hero-sub');
                 var heroLink  = hero.querySelector('.mm-hero-link');
+                var heroChange = hero.querySelector('.mm-hero-change');
                 var typeLabel = m.type.replace(new RegExp('^' + m.brand + '\\s*', 'i'), '').replace(/\s*parts\s*$/i, '').trim();
-                var iconId2   = getEquipIcon(typeLabel);
-                heroImg.innerHTML = equipSvg(iconId2);
-                heroImg.style.display = '';
-                heroTitle.textContent = m.brand + ' ' + m.model + ' Parts';
-                heroSub.textContent   = 'Jump straight to the parts that fit your ' + m.brand + ' ' + m.model + '.';
+                var name      = machineName(m);
+                var pageUrl   = modelPageFor(m);
+                heroImg.innerHTML = equipSvg(getEquipIcon(typeLabel));
+                heroTitle.textContent = name;
+                heroSub.textContent   = pageUrl
+                    ? 'Every part we carry that fits your ' + name + ', grouped by system.'
+                    : 'Jump straight to the parts that fit your ' + name + '.';
                 heroLink.href         = btShopUrl(m);
-                heroLink.innerHTML    = 'Shop all ' + m.brand + ' ' + m.model + ' parts <i class="fa fa-arrow-right"></i>';
+                heroLink.textContent  = 'Shop ' + name + ' Parts ›';
+                if (heroChange && !heroChange.dataset.bound) {
+                    heroChange.dataset.bound = '1';
+                    heroChange.addEventListener('click', function () { openPanel(null, 'home_hero'); });
+                }
                 hero.style.display    = '';
+                // Model page: show its machine drawing and part count (category image + total).
+                if (pageUrl) heroModelInfo(pageUrl, hero, heroImg, heroSub, name);
             }
         }
+    }
+
+    // Homepage banner: the model page's drawing + part count, from the storefront GraphQL API.
+    // Cached per page URL for the session so the banner doesn't flash on every visit.
+    function heroModelInfo(url, hero, imgEl, subEl, name) {
+        var key = 'mmHero:' + url, info = null;
+        function show(d) {
+            if (!d) return;
+            if (d.img) {
+                // Drawing from the model page; if it fails to load, the machine-type icon stays.
+                var icon = imgEl.innerHTML;
+                var im = new Image();
+                im.alt = name;
+                im.onload = function () { imgEl.innerHTML = ''; imgEl.appendChild(im); };
+                im.onerror = function () { imgEl.innerHTML = icon; };
+                im.src = d.img;
+            }
+            if (d.n) subEl.textContent = 'We have ' + d.n.toLocaleString('en-US') + ' parts that fit your ' + name + ', grouped by system.';
+        }
+        try { info = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) { /* private mode */ }
+        if (info) { show(info); return; }
+        var token = hero.getAttribute('data-sf-token');
+        if (!token || !window.fetch) return;
+        fetch('/graphql', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+            body: JSON.stringify({
+                query: 'query($p:String!){site{route(path:$p){node{... on Category{defaultImage{url(width:400)} products{collectionInfo{totalItems}}}}}}}',
+                variables: { p: url }
+            })
+        }).then(function (r) { return r.json(); }).then(function (j) {
+            var node = j && j.data && j.data.site.route.node;
+            if (!node) return;
+            var d = {
+                img: node.defaultImage ? node.defaultImage.url : '',
+                n: node.products && node.products.collectionInfo ? node.products.collectionInfo.totalItems : 0
+            };
+            try { sessionStorage.setItem(key, JSON.stringify(d)); } catch (e) { /* ignore */ }
+            show(d);
+        }).catch(function () { /* banner still works without the extras */ });
     }
 
     renderMachines();

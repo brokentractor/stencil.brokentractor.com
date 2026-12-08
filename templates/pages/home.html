@@ -35,19 +35,20 @@ blog:
                         <span><i class="fa fa-comment"></i> Hablamos Español</span>
                     </div>
                 </div>
-            </section>
-
-            <!-- My Machine hero banner — shown when a machine is saved -->
-            <div id="mm-hero" style="display:none">
-                <div class="mm-hero-img"></div>
-                <div class="mm-hero-content">
-                    <div class="mm-hero-inner">
+                <!-- My Machine banner, inside the hero (shown when a machine is saved) -->
+                <div id="mm-hero" style="display:none" data-sf-token="{{settings.storefront_api.token}}">
+                    <div class="mm-hero-img"></div>
+                    <div class="mm-hero-content">
+                        <p class="mm-hero-eyebrow">Your machine</p>
                         <h2 class="mm-hero-title"></h2>
                         <p class="mm-hero-sub"></p>
-                        <a class="mm-hero-link" href="#"><i class="fa fa-arrow-right"></i></a>
+                    </div>
+                    <div class="mm-hero-actions">
+                        <a class="mm-hero-link" href="#"></a>
+                        <button type="button" class="mm-hero-change">Change machine</button>
                     </div>
                 </div>
-            </div>
+            </section>
 
             <div id="pf-embed-container" style="margin-bottom: 20px; box-shadow: 0 1px 3px rgb(0 0 0 / 20%);"></div>
 
