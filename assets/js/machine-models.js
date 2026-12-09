@@ -25,7 +25,7 @@ window.BT_MODEL_ALIASES = {
   "580SK": ["580 Super K (580SK)"],
   "580L": ["580L-I"],
   "580SL": ["580 Super L (580SL)"],
-  "580SM": ["580M SUPER M"],
+  "580SM": ["580M SUPER M", "580SM Plus", "580SM+", "580 Super M+"],
   "580 Super M+": ["580SM Plus", "580SM+"],
   "580SN": ["580 Super N (580SN)"],
   "590SL": ["590 Super L (590SL)"],
@@ -656,28 +656,21 @@ window.BT_MODEL_IDS = {
   'Tigercat Skidder Specs': 4148
 };
 window.BT_MODELS = {
-  35: /* Case Backhoe Parts  ← updated */ [
-  "430CK", "480CK", "480B", "480C", "480D", "480E", "480F", "480LL", "530CK", "570LXT", "570MXT",
-  "570N", "570N EP", "570NXT", "570SV", "570XT", "580CK", "580B", "580C", "580D",
-  {label: "580 Super D", value: "580SD"}, {label: "580 Super E (580E)", value: "580SE"}, "580F",
-  "580G", "580K", {label: "580 Super K", value: "580SK"}, "580L",
-  {label: "580 Super L", value: "580SL"}, "580M", {label: "580 Super M", value: "580SM"},
-  "580 Super M+", "580N", "580N EP", {label: "580 Super N", value: "580SN"}, "580SLE", "580SR",
-  "580SV", {label: "590 Turbo", value: "590T"}, {label: "590 Super L", value: "590SL"},
-  {label: "590 Super M", value: "590SM"}, "590 Super M+", {label: "590 Super N", value: "590SN"},
-  "590SR", "680CK", "680B", "680C", "680D", "680E", "680G", "680H", "680K", "680L", "695SM",
-  "695SR", "695SV", "780", "780B", "780C", "780D", "780H", "780K"
+  35: /* Case Backhoe Parts (Dec 9 2026: exactly the models on Case Backhoe Parts by Model, Chance) */ [
+  "430CK", "480CK", "480B", "480C", "480D", "480E", "480F", "480LL", "530CK", "570LXT",
+  "570MXT", "570N EP", "570NXT", "580CK", "580B", "580C", "580D", {label: "580 Super D", value: "580SD"}, {label: "580 Super E (580E)", value: "580SE"}, "580K",
+  {label: "580 Super K", value: "580SK"}, "580L", {label: "580 Super L", value: "580SL"}, "580M", {label: "580 Super M", value: "580SM"}, "580N", "580N EP", {label: "580 Super N", value: "580SN"}, "580SV", {label: "590 Turbo", value: "590T"},
+  {label: "590 Super L", value: "590SL"}, {label: "590 Super M", value: "590SM"}, {label: "590 Super N", value: "590SN"}, "680CK", "680B", "680C", "680E", "680G", "680H", "680K",
+  "680L", "695SV", "780", "780B", "780C", "780D"
   ],
-  32: /* Case Dozer Parts  ← updated */ [
-  "300", "300B", "310", "310B", "310C", "310D", "310E", "310F", "310G", "350", "350B", "350C",
-  "350D", "400", "450", "450B", "450C", "450D", "450E", "455", "455B", "455C", "500", "550",
-  "550D", "550E", "550G", "550H", "600", "650", "650E", "650G", "650H", "650K", "650L", "650M",
-  "750", "750H", "750K", "750L", "750M", "850", "850B", "850C", "850D", "850E", "850G", "850H",
-  "850K", "850L", "850M", "855", "855B", "855C", "855D", "855E", "855G", "1150", "1150B", "1150C",
-  "1150D", "1150E", "1150G", "1150H", "1150K", "1150M", "1155D", "1155E", "1155G", "1450", "1450B",
-  "1455", "1455B", "1550", "1550B", "1550C", "1650K", "1650L", "1650M", "1850K", "2050M", "DL550",
-  "TD5", "TD7", "TD7C", "TD7E", "TD8", "TD8C", "TD8E", "TD8G", "TD14", "TD14A", "TD15", "TD15B",
-  "TD18", "TD20", "TD24", "TD-6", "TD-9", "TD-12"
+  32: /* Case Dozer Parts (Dec 9 2026: exactly the models on Case Dozer Parts by Model, Chance) */ [
+  "310", "310B", "310C", "310D", "310E", "310F", "310G", "350", "350B", "450",
+  "450B", "450C", "455B", "455C", "550", "550E", "550G", "550H", "650", "650G",
+  "650H", "650K", "650L", "650M", "750", "750H", "750K", "750L", "750M", "850",
+  "850B", "850C", "850D", "850E", "850G", "850H", "850K", "850L", "850M", "855C",
+  "855D", "855E", "1150", "1150B", "1150C", "1150D", "1150E", "1150G", "1150H", "1150K",
+  "1150M", "1155D", "1155E", "1450", "1450B", "1455B", "1550", "1650K", "1650L", "1650M",
+  "1850K", "2050M"
   ],
   308: /* Case Wheel Loader Parts  ← updated */ [
   "21D", "21E", "21F", "33", "35C", "35WL", "121B", "121E", "121F", "150M", "221B", "221D", "221E",
