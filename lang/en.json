@@ -402,8 +402,8 @@
     },
     "wishlists": {
       "heading": "Wish lists",
-      "tag_line": "Fill in the form below to create a wish list. Click the \"Save\" button when you're done.",
-      "new": "New wish List",
+      "tag_line": "Give your list a name, then click \"Create Wish List\".",
+      "new": "New Wish List",
       "you_have_none": "You have no wish lists, add one now.",
       "empty_wishlist": "Your wish list is empty. When you add items to your wish list they will appear here.",
       "num_items": "Items",

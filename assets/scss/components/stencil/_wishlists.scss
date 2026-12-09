@@ -35,3 +35,161 @@
     max-width: remCalc(650px);
     text-align: center;
 }
+
+// Product page "Add to Wish List": matches the theme's outline buttons
+// (Parts Request Form / phone): Industry, uppercase, square, 2px gray border.
+.bt-wishlist-add {
+    margin: 10px 0;
+}
+
+.bt-wishlist-btn {
+    align-items: center;
+    background: #fff;
+    border: 2px solid #ccc;
+    border-radius: 0;
+    box-sizing: border-box;
+    color: #333;
+    cursor: pointer;
+    display: flex;
+    font-family: "industry", sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    gap: 8px;
+    justify-content: center;
+    line-height: 1;
+    padding: 12px 15px 9px;
+    text-transform: uppercase;
+    transition: background-color .15s, border-color .15s;
+    width: 100%;
+
+    svg {
+        flex: none;
+        margin-top: -3px;
+    }
+
+    &:hover,
+    &:focus {
+        background: #ffbe00;
+        border-color: #000;
+        color: #000;
+    }
+}
+
+// Wishlist pages: readable text for older customers
+.wishlists-table,
+.wishlist-form,
+.share-wishlist {
+    font-size: 16px;
+
+    .form-label,
+    .form-input,
+    .button,
+    input[type="submit"] {
+        font-size: 16px;
+    }
+
+    .form-label {
+        color: #222;
+    }
+
+    .form-label small {
+        color: #444;
+        font-size: 14px;
+    }
+}
+
+.wishlist-header p {
+    color: #222;
+    font-size: 16px;
+}
+
+// Wishlist detail page: card grid instead of one full-width card
+.bt-wishlist-grid {
+    display: grid;
+    gap: 24px;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    margin: 0 0 30px;
+
+    > .product {
+        float: none;
+        padding: 0;
+        width: auto;
+    }
+
+    .card-figure img,
+    .card-img-container img {
+        max-height: 220px;
+        object-fit: contain;
+    }
+
+    .card-body,
+    .card-body * {
+        font-size: 15px;
+        line-height: 1.4;
+    }
+
+    .card-title,
+    .card-title a {
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    > .product {
+        display: flex;
+        flex-direction: column;
+
+        .card {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        form,
+        .form {
+            margin: 0;
+        }
+    }
+
+    // View Details (yellow) + Remove Item (outline): same size, full width, centered
+    .card-body .listatc,
+    .button {
+        border-radius: 4px;
+        box-sizing: border-box;
+        display: block;
+        font-family: "industry", sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        height: auto;
+        line-height: 1.2;
+        margin: 12px 0 0;
+        padding: 12px 10px;
+        position: static;
+        text-align: center;
+        text-transform: uppercase;
+        width: 100%;
+    }
+
+    .card-body .listatc {
+        background: #ffbe00;
+        border: 2px solid #ffbe00;
+        color: #000;
+
+        &:hover,
+        &:focus {
+            background: #000;
+            border-color: #000;
+            color: #ffbe00;
+        }
+    }
+
+    .button {
+        background: #fff;
+        border: 2px solid #222;
+        color: #222;
+
+        &:hover,
+        &:focus {
+            background: #222;
+            color: #fff;
+        }
+    }
+}
