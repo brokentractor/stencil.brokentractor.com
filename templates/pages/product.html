@@ -35,14 +35,58 @@ gql: "query BtProductCats($productId: Int!) {
         //Initialize Klaviyo object immediately on page load
         !function(){if(!window.klaviyo){window._klOnsite=window._klOnsite||[];try{window.klaviyo=new Proxy({},{get:function(n,i){return"push"===i?function(){var n;(n=window._klOnsite).push.apply(n,arguments)}:function(){for(var n=arguments.length,o=new Array(n),w=0;w<n;w++)o[w]=arguments[w];var t="function"==typeof o[o.length-1]?o.pop():void 0,e=new Promise((function(n){window._klOnsite.push([i].concat(o,[function(i){t&&t(i),n(i)}]))}));return e}}})}catch(n){window.klaviyo=window.klaviyo||[],window.klaviyo.push=function(){var n;(n=window._klOnsite).push.apply(n,arguments)}}}}(); </script>
         <script text="text/javascript">
-            //Added to Cart
-            var klaviyo = window.klaviyo || [];
-            var atcBtn = document.getElementById("form-action-addToCart");
-            if (atcBtn) {
+            // Klaviyo "Added to Cart" (for Crossroads' abandoned-cart emails).
+            // Dec 2026: the old snippet sent an undefined `item` and threw on every click.
+            // Values are read at click time so the chosen variant's SKU/price/qty are used.
+            (function () {
+                var atcBtn = document.getElementById("form-action-addToCart");
+                if (!atcBtn) return;
+                var base = {
+                    id: {{{json product.id}}},
+                    name: {{{json product.title}}},
+                    url: {{{json product.url}}},
+                    image: {{#if product.main_image}}{{{json (getImage product.main_image 'product_size')}}}{{else}}""{{/if}}
+                };
+                if (base.url && base.url.charAt(0) === '/') base.url = window.location.origin + base.url;
                 atcBtn.addEventListener('click', function () {
-                    klaviyo.track("Added to Cart", item);
+                    try {
+                        var k = window.klaviyo;
+                        if (!k || typeof k.track !== 'function') return;
+                        var skuEl = document.querySelector('[data-product-sku]');
+                        var sku = skuEl ? skuEl.textContent.trim() : '';
+                        var priceEl = document.querySelector('[data-product-price-with-tax]') ||
+                                      document.querySelector('[data-product-price-without-tax]');
+                        var price = priceEl ? parseFloat(priceEl.textContent.replace(/[^0-9.]/g, '')) || 0 : 0;
+                        var qtyEl = document.querySelector('form[data-cart-item-add] input[name="qty[]"]');
+                        var qty = qtyEl ? parseInt(qtyEl.value, 10) || 1 : 1;
+                        var cartUrl = window.location.origin + '/cart.php';
+                        k.track("Added to Cart", {
+                            $value: price * qty,
+                            AddedItemProductName: base.name,
+                            AddedItemProductID: base.id,
+                            AddedItemSKU: sku,
+                            AddedItemImageURL: base.image,
+                            AddedItemURL: base.url,
+                            AddedItemPrice: price,
+                            AddedItemQuantity: qty,
+                            ItemNames: [base.name],
+                            CheckoutURL: cartUrl,
+                            Items: [{
+                                ProductID: base.id,
+                                SKU: sku,
+                                ProductName: base.name,
+                                Quantity: qty,
+                                ItemPrice: price,
+                                RowTotal: price * qty,
+                                ProductURL: base.url,
+                                ImageURL: base.image
+                            }]
+                        });
+                    } catch (e) {
+                        // tracking must never break add-to-cart
+                    }
                 });
-            }
+            })();
     </script>
     <script>
     (function(){
