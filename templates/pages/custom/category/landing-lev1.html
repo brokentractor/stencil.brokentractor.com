@@ -128,7 +128,8 @@ category:
         return found;
     };
     // "580E / 580 Super E", "350 & 350B", "450, 450B and 455B" are lists of model numbers
-    var isJoin = function(w){ return w === ',' || w === '/' || w === '&' || /^and$/i.test(w); };
+    // A lone dash is a range: "310 - 310G" (Dec 2026) stays one model headline instead of "310" + "310G Dozer Parts".
+    var isJoin = function(w){ return w === ',' || w === '/' || w === '&' || w === '-' || w === '–' || /^and$/i.test(w); };
     // "580B, Early 580C": "Early" / "Late" right after a comma and before a model number stays with it
     var isPre = function(w, next){ return /^(early|late)$/i.test(w) && hasModel(next || ''); };
     // words that stay with a model number: "580 Super K", "3000-4000 Series", "35D ZTS", "650H LT", "35 P-Tier", "580C Late"
@@ -166,7 +167,8 @@ category:
         words.slice(i, j).forEach(function(w, k, list){
             if (isJoin(w)) { if (isRoman(list[k - 1]) && isRoman(list[k + 1])) model += w === ',' ? ',' : ' ' + w; return; }
             if (isJoin(list[k - 1] || '') && isPre(w, list[k + 1])) { pre = w + ' '; return; }
-            model += (!model ? '' : (hasModel(w) ? ', ' : ' ')) + (hasModel(w) ? pre : '') + w;
+            var range = /^[-–]$/.test(list[k - 1] || '');
+            model += (!model ? '' : (hasModel(w) ? (range ? ' - ' : ', ') : ' ')) + (hasModel(w) ? pre : '') + w;
             if (hasModel(w)) pre = '';
         });
         // a comma left in front of the model ("NH Compact, TN, TD, T4000 & T5000 Glass") goes with it
