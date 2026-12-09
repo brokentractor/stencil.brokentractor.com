@@ -293,6 +293,8 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var statusEl = document.getElementById('sbm-status');
     var groupsEl = document.getElementById('sbm-groups');
     var countEl = document.getElementById('sbm-count');
+    // "Other Parts" pages (Dec 2026) hold parts that are on no single model page, so they don't "fit this machine".
+    var countTail = /other parts\s*$/i.test((document.querySelector('.category-header__title') || {}).textContent || '') ? ' on this page.' : ' fit this machine.';
     var fallback = document.getElementById('sbm-fallback');
     var tilesEl = document.getElementById('sbm-tiles');
     var toolbarEl = document.getElementById('sbm-toolbar');
@@ -607,7 +609,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     function draw() {
         var v = view();
         renderNav(v.everything);
-        countEl.innerHTML = '<strong>' + v.everything.length.toLocaleString('en-US') + ' parts</strong> fit this machine.';
+        countEl.innerHTML = '<strong>' + v.everything.length.toLocaleString('en-US') + ' parts</strong>' + countTail;
         var label = current === 'all' ? 'all systems' : current + (currentSub ? ': ' + typeLabel(currentSub) : '');
         statusEl.textContent = query
             ? v.list.length + ' of ' + v.everything.length + ' parts match "' + searchEl.value.trim() + '" in ' + label + '.'
@@ -839,7 +841,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         var cat = d.data.site.category;
         setType(cat.breadcrumbs.edges.map(function (b) { return b.node.name; }));
         var total = cat.products.collectionInfo.totalItems;
-        countEl.innerHTML = '<strong>' + total.toLocaleString('en-US') + ' parts</strong> fit this machine.';
+        countEl.innerHTML = '<strong>' + total.toLocaleString('en-US') + ' parts</strong>' + countTail;
         var idx = null;
         try { idx = JSON.parse(cat.metafields.edges[0].node.value); } catch (e) { idx = null; }
         pageImg = cat.defaultImage ? cat.defaultImage.url : '';
