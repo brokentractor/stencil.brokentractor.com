@@ -100,6 +100,11 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
 .sbm-fold > summary:hover .sbm-fold__name { text-decoration: underline; }
 .sbm-fold > summary:focus-visible { outline: 3px solid #ffbe00; outline-offset: 2px; }
 .sbm-fold__name { flex: 1 1 auto; }
+/* Part-type picture (Dec 2026, Chance): same idea as the system tiles. */
+.sbm-fold__img { flex: 0 0 64px; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #ddd; }
+.sbm-fold__img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sbm-fold__name { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .sbm-fold__img { flex-basis: 44px; width: 44px; height: 44px; } .sbm-fold > summary { gap: 8px; } }
 .sbm-fold__n { font-size: 15px; font-weight: 600; color: #444; white-space: nowrap; }
 .sbm-fold .sbm-rows { margin: 0 0 10px; }
 .sbm-foldall { margin: 12px 0 2px; }
@@ -299,7 +304,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var tilesEl = document.getElementById('sbm-tiles');
     var toolbarEl = document.getElementById('sbm-toolbar');
     var clearEl = document.getElementById('sbm-clear');
-    var tileImg = {}, pageImg = ''; // system -> picture (from the index), the page's own picture
+    var tileImg = {}, pageImg = '', typeImg = {}; // system -> picture, the page's own picture, 'system|part type' -> picture (all from the index)
     var SHOW = 6; // rows shown per system in the "All systems" view before "Show all"
 
     // Loading. Fast path: each model page carries an index of its product IDs already grouped
@@ -671,7 +676,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                     g.types.map(function (t) {
                         var n = t.items.length;
                         return '<details class="sbm-fold" data-fold="' + esc(g.name + '|' + t.name) + '"' + (isOpen(g.name, t.name) ? ' open' : '') + '>' +
-                            '<summary><span class="sbm-fold__name">' + esc(typeLabel(t.name)) + '</span><span class="sbm-fold__n">' + n + (n === 1 ? ' part' : ' parts') + '</span></summary>' +
+                            '<summary>' + (typeImg[g.name + '|' + t.name] ? '<span class="sbm-fold__img"><img loading="lazy" decoding="async" src="' + esc(typeImg[g.name + '|' + t.name]) + '" alt=""></span>' : '') + '<span class="sbm-fold__name">' + esc(typeLabel(t.name)) + '</span><span class="sbm-fold__n">' + n + (n === 1 ? ' part' : ' parts') + '</span></summary>' +
                             rows(t.items) + '</details>';
                     }).join('');
             } else if (g.types.length) {
@@ -845,9 +850,10 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         var idx = null;
         try { idx = JSON.parse(cat.metafields.edges[0].node.value); } catch (e) { idx = null; }
         pageImg = cat.defaultImage ? cat.defaultImage.url : '';
+        // Tile pictures don't depend on the part count, so keep them even when the index is out of
+        // date (a part added or hidden since the last run) and the parts load the slow way.
+        if (idx && idx.v === 2) { tileImg = idx.img || {}; typeImg = idx.timg || {}; if (idx.pimg) pageImg = idx.pimg; }
         if (!idx || idx.v !== 2 || idx.total !== total) return slowPath(total);
-        tileImg = idx.img || {};
-        if (idx.pimg) pageImg = idx.pimg;
         entries = [];
         idx.groups.forEach(function (g) {
             g[1].forEach(function (t) { t[1].forEach(function (id) { entries.push({ id: id, sys: g[0], sub: t[0] }); }); });
