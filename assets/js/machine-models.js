@@ -4056,8 +4056,6 @@ window.BT_MODEL_PAGES = {
   'case|dozer|850K': '/c/case-850k-dozer-parts/',
   'case|dozer|850L': '/c/case-850l-dozer-parts/',
   'case|dozer|850M': '/c/case-850m-dozer-parts/',
-  'case|dozer|855': '/c/case-855-dozer-parts/',
-  'case|dozer|855B': '/c/case-855b-dozer-parts/',
   'case|dozer|855C': '/c/case-855c-dozer-parts/',
   'case|dozer|855D': '/c/case-855d-dozer-parts/',
   'case|dozer|855E': '/c/case-855e-dozer-parts/',
