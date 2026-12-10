@@ -82,5 +82,25 @@
 {{/each}}
 {{> components/common/breadcrumbs-collapse}}
 {{else}}
+{{#if (getVar 'btDefaultModel') '===' 'yes'}}
+{{!-- Dec 10 2026 (Michael): the product is ONLY on Shop by Model pages (plus hidden bins), so there is no
+      other trail to swap in. Never show the by-model levels: keep the trail up to the machine type
+      (Home / Case Parts / Case Dozer Parts) and drop "... Parts by Model" and the model page after it. --}}
+{{assignVar 'btCut' 'no'}}
+<div class="breadcrumbs-row">
+  <ul class="breadcrumbs" id="bt-breadcrumbs" data-bt-trail="type">
+    {{#each breadcrumbs}}
+      {{#contains url 'parts-by-model'}}{{assignVar 'btCut' 'yes'}}{{/contains}}
+      {{#if @last}}
+      <li class="breadcrumb is-active"><a href="{{url}}" class="breadcrumb-label">{{name}}</a></li>
+      {{else}}{{#if (getVar 'btCut') '!==' 'yes'}}
+      <li class="breadcrumb"><a href="{{url}}" class="breadcrumb-label">{{#if @first}}<i class="fa fa-home"></i> {{/if}}{{name}}</a></li>
+      {{/if}}{{/if}}
+    {{/each}}
+  </ul>
+</div>
+{{> components/common/breadcrumbs-collapse}}
+{{else}}
 {{> components/common/breadcrumbs breadcrumbs=breadcrumbs}}
+{{/if}}
 {{/if}}
