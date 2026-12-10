@@ -342,7 +342,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     // a real system over "Used Parts".
     var RENAME = { 'Rear Backhoe': 'Backhoe Boom, Dipper, Pins & Bushings' };
     var BRAND = /^(?:john\s+deere|deere|jd|case\s+ih|case|cat|caterpillar|ford|new\s+holland|nh|ford\s*\/\s*new\s+holland|kubota|bobcat|komatsu|dresser|ih|takeuchi|jcb|volvo|hitachi|kobelco)\s+/i;
-    var typeName = '', typeRe = null;
+    var typeName = '', typeRe = null, typeAny = null;
     function setType(crumbs) {
         typeName = crumbs[1] || '';
         var noun = typeName.replace(/\s*parts\b.*$/i, '');
@@ -350,6 +350,8 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         noun = noun.trim();
         noun = noun.replace(/[^A-Za-z ]/g, '').trim();
         typeRe = noun ? new RegExp('^' + noun.split(/\s+/).join('\\s+') + '\\s+', 'i') : null;
+        // Dec 10 2026: the machine type anywhere in a part-type name ("Case 221F Wheel Loader Filters").
+        typeAny = noun ? new RegExp('\\b' + noun.split(/\s+/).join('\\s+') + 's?\\b', 'gi') : null;
     }
     function strip(s) {
         for (var i = 0; i < 3; i++) s = s.replace(BRAND, '');
@@ -365,13 +367,16 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     // A level that is only model numbers ("Case 580L, 580SL ... Brakes") gives no part type.
     // One model number, or a range of them: 580L, 580 Super L, 580SM-II, 580B-580 Super M, 580L-SN.
     var MODEL_NO = '\\d{3,4}(?:\\s*(?:super|turbo(?!\\s*charger))\\s*[a-z]\\b|[a-z]{0,4})(?:-(?:i{1,3}\\b|[a-z]{1,4}\\b))?';
+    // Dec 10 2026: also W-series (W14C, W20) and 2-digit models (21F, 35C; not 12V/24V voltages).
+    var MODEL_SHORT = '|\\bW\\d{1,2}[a-z]{0,2}\\b|\\b\\d{2}(?!v\\b|mm\\b|in\\b)[a-z]{1,2}\\b';
     var MODEL = new RegExp('\\b' + MODEL_NO + '(?:\\s*-\\s*' + MODEL_NO + ')?\\b' +
-        '|\\b(?:super|turbo(?!\\s*charger)|series|backhoes?|skip\\s+loaders?|loaders?|dozers?|crawlers?|ii|iii)\\b', 'gi');
+        MODEL_SHORT + '|\\b(?:super|turbo(?!\\s*charger)|series|backhoes?|skip\\s+loaders?|loaders?|dozers?|crawlers?|ii|iii)\\b', 'gi');
     var EDGE = /^(?:[\s,&\/-]|and\b)+|(?:[\s,&\/-]|\band)+$/gi;
     var TYPE_ALIAS = { 'Frame Stabilizer': 'Frame & Stabilizer', '4WD Front Axle': '' };
     function cleanSub(s, sysCat) {
         var base = strip(sysCat).toLowerCase();
-        var t = strip(s).replace(MODEL, ' ').replace(/\bparts\b/gi, ' ').replace(/\(\s*\)/g, ' ');
+        var t = strip(s); if (typeAny) t = t.replace(typeAny, ' ');
+        t = t.replace(MODEL, ' ').replace(/\bparts\b/gi, ' ').replace(/\(\s*\)/g, ' ');
         t = t.replace(/\s+/g, ' ').replace(/(\s*[,&\/-]\s*)+(?=[,&\/-])/g, '').replace(EDGE, '');
         var low = t.toLowerCase();
         if (low === base) return '';
