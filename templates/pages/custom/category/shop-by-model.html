@@ -120,8 +120,8 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
 .sbm-row__img { display: block; width: 84px; height: 84px; background: #f4f4f2; overflow: hidden; }
 .sbm-row__img { position: relative; }
 .sbm-row__img img { width: 100%; height: 100%; object-fit: contain; }
-.sbm-row__img img.sbm-img2 { position: absolute; inset: 0; background: #f4f4f2; opacity: 0; transition: opacity .15s; }
-@media (hover: hover) { .sbm-row__img:hover img.sbm-img2 { opacity: 1; } }
+.sbm-row__img img.sbm-img2 { position: absolute; inset: 0; opacity: 0; transition: opacity .2s; }
+@media (hover: hover) { .sbm-row__img.is-ready:hover img.sbm-img2 { opacity: 1; } .sbm-row__img.is-ready:hover img:first-child { opacity: 0; transition: opacity 0s .2s; } }
 .sbm-row__name { font-size: 17px; font-weight: 700; line-height: 1.3; color: #1a1a1a; text-decoration: none; }
 .sbm-row__name:hover { text-decoration: underline; }
 .sbm-row__meta { font-size: 15px; color: #444; margin-top: 3px; }
@@ -765,7 +765,10 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         a = a && a.querySelector('.sbm-row__img[data-img2]');
         if (!a) return;
         var im = document.createElement('img');
-        im.className = 'sbm-img2'; im.alt = ''; im.decoding = 'async'; im.src = a.getAttribute('data-img2');
+        im.className = 'sbm-img2'; im.alt = ''; im.decoding = 'async';
+        // Only swap once the picture has loaded, so an empty box never fades in.
+        im.onload = function () { a.classList.add('is-ready'); };
+        im.src = a.getAttribute('data-img2');
         a.removeAttribute('data-img2'); a.appendChild(im);
     });
     // Remember open/closed part types (toggle doesn't bubble, so listen in the capture phase).
