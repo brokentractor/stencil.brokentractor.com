@@ -19,15 +19,15 @@ category:
 .sbm .category-header { margin-left: 21px; margin-right: 21px; }
 .sbm-count { margin: 6px 0 0; color: #fff; font-size: 18px; font-weight: 600; }
 .sbm-count strong { color: #ffbe00; }
-/* Intro + serial note on a white card attached under the dark header (no content on the grey page). */
-.sbm-info { margin: 0 21px; background: #fff; border: 1px solid #ddd; border-top: 0; padding: 18px 22px 20px; }
+/* Intro + serial note: a white card below the parts list (footer, Chance Dec 10 2026). */
+.sbm-info { margin: 0 21px 48px; background: #fff; border: 1px solid #ddd; padding: 18px 22px 20px; }
 .sbm-info > * { max-width: 960px; }
 .sbm-intro, .sbm-intro p { font-size: 17px; line-height: 1.55; color: #222; margin: 0 0 10px; }
 .sbm-note { margin: 0; font-size: 16px; line-height: 1.5; color: #222; background: #fff8e0; border-left: 4px solid #ffbe00; padding: 10px 14px; }
 .sbm-note a, .sbm-intro a { color: #8a6100; font-weight: 700; text-decoration: underline; }
 .sbm a[href^="tel:"] { white-space: nowrap; }
 
-.sbm-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; margin: 24px 21px 48px; }
+.sbm-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; margin: 24px 21px 24px; }
 /* The aside stretches to the full height of the parts list so its inner box can stay sticky. */
 html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
 .sbm-js .sbm-fallback { display: none; }
@@ -211,11 +211,6 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     </div>
 </div>
 
-<div class="sbm-info">
-    {{#if category.description}}<div class="sbm-intro">{{{category.description}}}</div>{{/if}}
-    <p class="sbm-note"><strong>Check your serial number.</strong> Some parts change partway through production. Read the notes on each listing, or call <a href="tel:8009097060">1-800-909-7060</a> and we'll confirm the fit.</p>
-</div>
-
 <meta id="sbm-sf-token" content="{{settings.storefront_api.token}}">
 {{!-- JS on: show the placeholder layout right away and hide the plain list, so nothing jumps.
       The real list is drawn once, when every part has loaded. --}}
@@ -276,6 +271,12 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         {{/each}}
     </ul>
     {{> components/common/paginator pagination.category}}
+</div>
+
+{{!-- Dec 10 2026 (Chance): intro + serial note sit below the parts, as a footer. --}}
+<div class="sbm-info">
+    {{#if category.description}}<div class="sbm-intro">{{{category.description}}}</div>{{/if}}
+    <p class="sbm-note"><strong>Check your serial number.</strong> Some parts change partway through production. Read the notes on each listing, or call <a href="tel:8009097060">1-800-909-7060</a> and we'll confirm the fit.</p>
 </div>
 
 
