@@ -118,7 +118,10 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
 .sbm-rows { list-style: none; margin: 0; padding: 0; }
 .sbm-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid #e3e3e3; }
 .sbm-row__img { display: block; width: 84px; height: 84px; background: #f4f4f2; overflow: hidden; }
+.sbm-row__img { position: relative; }
 .sbm-row__img img { width: 100%; height: 100%; object-fit: contain; }
+.sbm-row__img img.sbm-img2 { position: absolute; inset: 0; background: #f4f4f2; opacity: 0; transition: opacity .15s; }
+@media (hover: hover) { .sbm-row__img:hover img.sbm-img2 { opacity: 1; } }
 .sbm-row__name { font-size: 17px; font-weight: 700; line-height: 1.3; color: #1a1a1a; text-decoration: none; }
 .sbm-row__name:hover { text-decoration: underline; }
 .sbm-row__meta { font-size: 15px; color: #444; margin-top: 3px; }
@@ -320,7 +323,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var Q_IDS = 'query($id:Int!,$after:String){site{category(entityId:$id){' +
         'products(first:50,after:$after){pageInfo{hasNextPage endCursor} edges{node{entityId}}}}}}';
     var Q_DETAIL = 'query($ids:[Int!]){site{products(entityIds:$ids,first:50){edges{node{' +
-        'entityId name sku path defaultImage{url(width:200) altText} prices{price{value currencyCode}} ' +
+        'entityId name sku path defaultImage{url(width:200) altText} images(first:2){edges{node{url(width:200) isDefault}}} prices{price{value currencyCode}} ' +
         'customFields(names:["ListDescription"]){edges{node{name value}}} ' +
         'categories(first:50){edges{node{breadcrumbs(depth:10){edges{node{name}}}}}}' +
         '}}}}}';
@@ -447,11 +450,17 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         var ts = groupBy(list, subKey, '*');
         return ts.length === 1 && ts[0].name === '*' ? [] : ts;
     }
+    // Dec 10 2026 (Michael): pointing at a part picture shows its second picture (often the where-it-goes diagram).
+    function second(n) {
+        var ed = (n.images && n.images.edges) || [], d = n.defaultImage && n.defaultImage.url;
+        for (var i = 0; i < ed.length; i++) { if (!ed[i].node.isDefault && ed[i].node.url !== d) return ed[i].node.url; }
+        return '';
+    }
     function toPart(n) {
         var cf = n.customFields.edges[0];
         return {
             name: n.name, sku: n.sku, path: n.path,
-            img: n.defaultImage && n.defaultImage.url, alt: n.defaultImage && n.defaultImage.altText,
+            img: n.defaultImage && n.defaultImage.url, alt: n.defaultImage && n.defaultImage.altText, img2: second(n),
             price: money(n.prices), desc: cf ? cf.node.value : '',
             priceVal: n.prices && n.prices.price ? n.prices.price.value : null
         };
@@ -461,7 +470,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         var p = byId[e.id];
         if (!p) return SKEL;
         var img = p.img ? '<img loading="lazy" decoding="async" width="84" height="84" src="' + esc(p.img) + '" alt="' + esc(p.alt || p.name) + '">' : '';
-        return '<li class="sbm-row"><a class="sbm-row__img" href="' + esc(p.path) + '" tabindex="-1" aria-hidden="true">' + img + '</a>' +
+        return '<li class="sbm-row"><a class="sbm-row__img" href="' + esc(p.path) + '" tabindex="-1" aria-hidden="true"' + (p.img && p.img2 ? ' data-img2="' + esc(p.img2) + '"' : '') + '>' + img + '</a>' +
             '<div><a class="sbm-row__name" href="' + esc(p.path) + '">' + esc(p.name) + '</a>' +
             '<div class="sbm-row__meta">' + (p.desc ? esc(p.desc) + ' &middot; ' : '') + 'Part # ' + esc(p.sku) + '</div></div>' +
             '<div class="sbm-row__buy"><div class="sbm-row__price">' + esc(p.price) + '</div>' +
@@ -750,6 +759,15 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         if (d.open) render();
     }, true);
     groupsEl.addEventListener('click', onPick);
+    // Second picture loads only when the pointer reaches a row, so pages don't download it for every part.
+    groupsEl.addEventListener('mouseover', function (e) {
+        var a = e.target.closest && e.target.closest('.sbm-row');
+        a = a && a.querySelector('.sbm-row__img[data-img2]');
+        if (!a) return;
+        var im = document.createElement('img');
+        im.className = 'sbm-img2'; im.alt = ''; im.decoding = 'async'; im.src = a.getAttribute('data-img2');
+        a.removeAttribute('data-img2'); a.appendChild(im);
+    });
     // Remember open/closed part types (toggle doesn't bubble, so listen in the capture phase).
     groupsEl.addEventListener('toggle', function (e) {
         var d = e.target;
