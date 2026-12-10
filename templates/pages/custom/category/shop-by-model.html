@@ -368,7 +368,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     // One model number, or a range of them: 580L, 580 Super L, 580SM-II, 580B-580 Super M, 580L-SN.
     var MODEL_NO = '\\d{3,4}(?:\\s*(?:super|turbo(?!\\s*charger))\\s*[a-z]\\b|[a-z]{0,4})(?:-(?:i{1,3}\\b|[a-z]{1,4}\\b))?';
     // Dec 10 2026: also W-series (W14C, W20) and 2-digit models (21F, 35C; not 12V/24V voltages).
-    var MODEL_SHORT = '|\\bW\\d{1,2}[a-z]{0,2}\\b|\\b\\d{2}(?!v\\b|mm\\b|in\\b)[a-z]{1,2}\\b';
+    var MODEL_SHORT = '|\\b(?:W|\\d{1,3})(?=\\s+series\\b)|\\bW\\d{1,2}[a-z]{0,2}\\b|\\b\\d{2}(?!v\\b|mm\\b|in\\b)[a-z]{1,2}\\b';
     var MODEL = new RegExp('\\b' + MODEL_NO + '(?:\\s*-\\s*' + MODEL_NO + ')?\\b' +
         MODEL_SHORT + '|\\b(?:super|turbo(?!\\s*charger)|series|backhoes?|skip\\s+loaders?|loaders?|dozers?|crawlers?|ii|iii)\\b', 'gi');
     var EDGE = /^(?:[\s,&\/-]|and\b)+|(?:[\s,&\/-]|\band)+$/gi;
