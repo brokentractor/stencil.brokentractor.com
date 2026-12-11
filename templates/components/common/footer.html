@@ -754,6 +754,46 @@ function btNormalizeModelSpacing(q) {
         var type = String(m.type || '').toLowerCase().replace(brand, '').replace(/\s*parts.*$/, '').trim();
         return (type && pages[brand + '|' + type + '|' + model]) || pages[brand + '|' + model] || '';
     };
+    // Dec 11 2026 (Michael): every /specs/ page links to its machine's Shop by Model page when one
+    // exists. The machine comes from the address (/specs/case-cx460-excavator/), looked up the same
+    // way My Machine does, so a spec page gets its link as soon as the model page is in BT_MODEL_PAGES.
+    (function () {
+        var path = location.pathname;
+        if (path.indexOf('/specs/') !== 0) return;
+        var hero = document.querySelector('.spotlight-hero');
+        if (!hero) return;
+        var slug = path.replace(/^\/specs\/|\/$/g, '');
+        var brands = [['john-deere', 'John Deere'], ['case', 'Case']];
+        var types = [['loader-backhoe', 'backhoe'], ['backhoe-loader', 'backhoe'], ['backhoe', 'backhoe'], ['compact-track-loader', 'skid steer'], ['crawler-dozer', 'dozer'],
+            ['dozer', 'dozer'], ['wheel-loader', 'wheel loader'], ['skid-steer', 'skid steer'], ['excavator', 'excavator']];
+        var b = null, t = null, i;
+        for (i = 0; i < brands.length; i++) if (slug.indexOf(brands[i][0] + '-') === 0) { b = brands[i]; break; }
+        if (!b) return;
+        var rest = slug.slice(b[0].length + 1);
+        for (i = 0; i < types.length; i++) if (rest.slice(-(types[i][0].length + 1)) === '-' + types[i][0]) { t = types[i]; break; }
+        if (!t) return;
+        var model = rest.slice(0, -(t[0].length + 1))
+            .replace(/(-(hydraulic|mini|compact|midi|wheeled|crawler|full-size|electric|lt|xlt|wt|lgp))+$/, '')
+            .toUpperCase().replace(/-TURBO$/, 'T').replace(/-/g, ' ');
+        var url = window.btModelPageFor({ brand: b[1], type: t[1], model: model });
+        if (!url) return;
+        // "Case CX460 Hydraulic Excavator: 46-Ton ..." -> "Case CX460 Hydraulic Excavator"
+        var h1 = document.querySelector('.spotlight-title');
+        var label = h1 ? h1.textContent.split(':')[0].replace(/\s*\([^)]*\)\s*$/, '').trim() : b[1] + ' ' + model;
+        var a = document.createElement('a');
+        a.className = 'bt-spec-shop';
+        a.href = url;
+        a.textContent = 'Shop all ' + label + ' parts';
+        hero.appendChild(a);
+        // The "Browse" line in Related reading searched the site; send it to the model page instead.
+        var rel = document.querySelectorAll('.spotlight-related a[href*="search.php"]');
+        for (i = 0; i < rel.length; i++) rel[i].href = url;
+        var st = document.createElement('style');
+        st.textContent = '.bt-spec-shop{display:inline-block;margin:16px 0 4px;background:#ffbe00;color:#1a1a1a;' +
+            'font-weight:700;font-size:17px;padding:12px 20px;text-decoration:none;border-radius:2px}' +
+            '.bt-spec-shop:hover,.bt-spec-shop:focus{background:#e6ab00;color:#1a1a1a;text-decoration:underline}';
+        document.head.appendChild(st);
+    })();
     function btShopUrl(m) {
         // Shop by Model page when this model has one, else the search results page as before.
         var page = window.btModelPageFor(m);
