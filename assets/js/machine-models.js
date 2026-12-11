@@ -4355,11 +4355,11 @@ window.BT_MODEL_PAGES = {
   // Dec 11 2026: Case articulated dump truck model pages
   'case|dump truck|327B': '/c/case-327b-dump-truck-parts/',
   'case|dump truck|330': '/c/case-330-dump-truck-parts/',
-  'case|dump truck|330B': '/c/case-330b-dump-truck-parts/',
+  'case|dump truck|330B': '/c/case-330-dump-truck-parts/',
   'case|dump truck|335': '/c/case-335-dump-truck-parts/',
-  'case|dump truck|335B': '/c/case-335b-dump-truck-parts/',
+  'case|dump truck|335B': '/c/case-335-dump-truck-parts/',
   'case|dump truck|340': '/c/case-340-dump-truck-parts/',
-  'case|dump truck|340B': '/c/case-340b-dump-truck-parts/',
+  'case|dump truck|340B': '/c/case-340-dump-truck-parts/',
   // Dec 11 2026: Case compactor / roller model pages
   'case|compactor / roller|1102D': '/c/case-1102d-compactor-parts/',
   'case|compactor / roller|1102PD': '/c/case-1102pd-compactor-parts/',
