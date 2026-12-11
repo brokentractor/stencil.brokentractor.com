@@ -346,7 +346,17 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var RENAME = { 'Rear Backhoe': 'Backhoe Boom, Dipper, Pins & Bushings', 'Track Loader Filters': 'Filters' };
     var BRAND = /^(?:john\s+deere|deere|jd|case\s+ih|case|cat|caterpillar|ford|new\s+holland|nh|ford\s*\/\s*new\s+holland|kubota|bobcat|komatsu|dresser|ih|takeuchi|jcb|volvo|hitachi|kobelco)\s+/i;
     var typeName = '', typeRe = null, typeAny = null;
+    // Dec 11 2026: under a HIDDEN "... Parts by Model" parent (Case IH tractors) the storefront gives the page a
+    // one-level breadcrumb, so the machine type is taken from the first part filed under it ("Tractor" -> Case IH Tractor Parts).
+    var pendingNoun = null;
     function setType(crumbs) {
+        if (crumbs.length < 2) {
+            var w = String(crumbs[0] || '').replace(/\s*parts\b.*$/i, '').trim().split(/\s+/).pop();
+            pendingNoun = w ? new RegExp('\\b' + w + 's?\\b', 'i') : null;
+            typeName = ''; typeRe = null; typeAny = null;
+            return;
+        }
+        pendingNoun = null;
         typeName = crumbs[1] || '';
         var noun = typeName.replace(/\s*parts\b.*$/i, '');
         for (var i = 0; i < 3; i++) noun = noun.replace(BRAND, '');
@@ -404,6 +414,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         var found = [];
         (node.categories.edges || []).forEach(function (e) {
             var crumbs = e.node.breadcrumbs.edges.map(function (b) { return b.node.name; });
+            if (!typeName && pendingNoun && crumbs.length >= 3 && pendingNoun.test(crumbs[1]) && !/by model$/i.test(crumbs[2])) setType(crumbs);
             if (crumbs.length < 3 || crumbs[1] !== typeName) return;
             if (/by model$/i.test(crumbs[2]) || /specs/i.test(crumbs[2])) return;
             found.push([clean(crumbs[2]), typeOf(crumbs)]);
