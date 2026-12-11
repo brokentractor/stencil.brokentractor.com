@@ -775,26 +775,23 @@ window.BT_MODELS = {
   "STX450", "STX500", "STX530", "T5", "T340", "TC5", "W-4", "W-6", "WD6", "WD6TA", "WD9", "WDR9"
   ],
   3666: /* Case Trencher Parts  ← updated */ [
-  "4T390", "4TA390", "16", "23", "25", "70", "360", "460", "475", "560", "560B", "660", "760",
-  "860", "960", "2616", "6010", "6030", "D4H", "D4HB", "DH4", "DH4B", "DH5", "DH7", "FH4", "P60",
-  "SD100", "TF300", "TF300RT"
+  "360", "460", "560", "660", "760", "860", "960", "6030", "DH4", "DH4B", "DH5", "DH7"
   ],
   3668: /* Case Rough Terrain Forklift Parts  ← updated */ [
   "584", "584C", "584D", "584E", "585", "585C", "585D", "585E", "585G", "586", "586C", "586D",
   "586E", "586G", "586H", "588G", "588H"
   ],
   3653: /* Case Articulated Dump Truck Parts  ← updated */ [
-  "300", "325", "327B", "330", "330B", "335", "335B", "340", "340B", "AD300", "AD330"
+  "327B", "330", "330B", "335", "335B", "340", "340B"
   ],
   3651: /* Case Compactor / Roller Parts  ← updated */ [
-  "602BD", "602BPD", "602D", "602PD", "1102", "1102D", "1102PD"
+  "1102D", "1102PD", "SV208", "SV210", "SV212", "SV216"
   ],
   3697: /* Case Motor Grader Parts  ← updated */ [
-  "4S-85", "6D-4", "6G-4", "836C", "836D", "845", "845B", "856C", "856D", "865", "865B", "885",
-  "885B"
+  "845", "845B", "865", "865B", "885", "885B"
   ],
   4095: /* Case Telehandler  ← updated */ [
-  "686G", "686GXR", "688G", "SERIES-2", "TX742", "TX842", "TX845", "TX945", "TX1055"
+  "686G", "686GXR", "688G", "TX742", "TX842", "TX945", "TX1055"
   ],
   338: /* Backhoe Parts – John Deere Aftermarket  ← updated */ [
   "12", "16", "18", "30H", "93", "93A", "94", "95", "95A", "210", "210C", "210D", "210E", "210ELL",
@@ -4359,4 +4356,47 @@ window.BT_MODEL_PAGES = {
   'case|rough terrain forklift|586H': '/c/case-586h-forklift-parts/',
   'case|rough terrain forklift|588G': '/c/case-588g-forklift-parts/',
   'case|rough terrain forklift|588H': '/c/case-588h-forklift-parts/',
+  // Dec 11 2026: Case trencher model pages
+  'case|trencher|360': '/c/case-360-trencher-parts/',
+  'case|trencher|460': '/c/case-460-trencher-parts/',
+  'case|trencher|560': '/c/case-560-trencher-parts/',
+  'case|trencher|660': '/c/case-660-trencher-parts/',
+  'case|trencher|760': '/c/case-760-trencher-parts/',
+  'case|trencher|860': '/c/case-860-trencher-parts/',
+  'case|trencher|960': '/c/case-960-trencher-parts/',
+  'case|trencher|6030': '/c/case-6030-trencher-parts/',
+  'case|trencher|DH4': '/c/case-dh4-series-trencher-parts/',
+  'case|trencher|DH4B': '/c/case-dh4-series-trencher-parts/',
+  'case|trencher|DH5': '/c/case-dh5-trencher-parts/',
+  'case|trencher|DH7': '/c/case-dh7-trencher-parts/',
+  // Dec 11 2026: Case telehandler model pages
+  'case|telehandler|686G': '/c/case-686g-series-telehandler-parts/',
+  'case|telehandler|686GXR': '/c/case-686g-series-telehandler-parts/',
+  'case|telehandler|688G': '/c/case-688g-telehandler-parts/',
+  'case|telehandler|TX742': '/c/case-tx742-telehandler-parts/',
+  'case|telehandler|TX842': '/c/case-tx842-telehandler-parts/',
+  'case|telehandler|TX945': '/c/case-tx945-telehandler-parts/',
+  'case|telehandler|TX1055': '/c/case-tx1055-telehandler-parts/',
+  // Dec 11 2026: Case motor grader model pages
+  'case|motor grader|845': '/c/case-845-motor-grader-parts/',
+  'case|motor grader|845B': '/c/case-845b-motor-grader-parts/',
+  'case|motor grader|865': '/c/case-865-motor-grader-parts/',
+  'case|motor grader|865B': '/c/case-865b-motor-grader-parts/',
+  'case|motor grader|885': '/c/case-885-motor-grader-parts/',
+  'case|motor grader|885B': '/c/case-885b-motor-grader-parts/',
+  // Dec 11 2026: Case articulated dump truck model pages
+  'case|articulated dump truck|327B': '/c/case-327b-dump-truck-parts/',
+  'case|articulated dump truck|330': '/c/case-330-dump-truck-parts/',
+  'case|articulated dump truck|330B': '/c/case-330b-dump-truck-parts/',
+  'case|articulated dump truck|335': '/c/case-335-dump-truck-parts/',
+  'case|articulated dump truck|335B': '/c/case-335b-dump-truck-parts/',
+  'case|articulated dump truck|340': '/c/case-340-dump-truck-parts/',
+  'case|articulated dump truck|340B': '/c/case-340b-dump-truck-parts/',
+  // Dec 11 2026: Case compactor / roller model pages
+  'case|compactor / roller|1102D': '/c/case-1102d-compactor-parts/',
+  'case|compactor / roller|1102PD': '/c/case-1102pd-compactor-parts/',
+  'case|compactor / roller|SV208': '/c/case-sv208-compactor-parts/',
+  'case|compactor / roller|SV210': '/c/case-sv210-compactor-parts/',
+  'case|compactor / roller|SV212': '/c/case-sv212-compactor-parts/',
+  'case|compactor / roller|SV216': '/c/case-sv216-compactor-parts/',
 };

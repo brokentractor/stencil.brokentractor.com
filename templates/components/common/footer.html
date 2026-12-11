@@ -765,7 +765,8 @@ function btNormalizeModelSpacing(q) {
         var slug = path.replace(/^\/specs\/|\/$/g, '');
         var brands = [['john-deere', 'John Deere'], ['case', 'Case']];
         var types = [['loader-backhoe', 'backhoe'], ['backhoe-loader', 'backhoe'], ['backhoe', 'backhoe'], ['compact-track-loader', 'skid steer loader'], ['crawler-dozer', 'dozer'],
-            ['dozer', 'dozer'], ['wheel-loader', 'wheel loader'], ['skid-steer', 'skid steer loader'], ['excavator', 'excavator'], ['rough-terrain-forklift', 'rough terrain forklift']];
+            ['dozer', 'dozer'], ['wheel-loader', 'wheel loader'], ['skid-steer', 'skid steer loader'], ['excavator', 'excavator'], ['rough-terrain-forklift', 'rough terrain forklift'], ['trencher', 'trencher'], ['telehandler', 'telehandler'], ['motor-grader', 'motor grader'],
+            ['articulated-dump-truck', 'articulated dump truck'], ['roller', 'compactor / roller']];
         var b = null, t = null, i;
         for (i = 0; i < brands.length; i++) if (slug.indexOf(brands[i][0] + '-') === 0) { b = brands[i]; break; }
         if (!b) return;
