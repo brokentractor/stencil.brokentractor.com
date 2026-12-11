@@ -434,7 +434,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     function subKey(e) { return e.sub || '*'; } // '*' = parts sitting straight in the system
     function typeLabel(k) { return k === '*' ? 'Other' : k; }
     // Systems and part types keep the index's order (the category pages' own order, Dec 11 2026,
-    // Chance); with no index (slow path) they go biggest first.
+    // Chance), also when the index is out of date; only a page with no index at all goes biggest first.
     var keepTypeOrder = false;
     function groupBy(list, keyOf, last, keep) {
         var map = {}, order = [];
@@ -843,7 +843,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     // for each page as it arrives, and work out each part's system in the browser.
     var barEl = document.getElementById('sbm-bar');
     var progEl = document.getElementById('sbm-progress-text');
-    function slowPath(total) {
+    function slowPath(total, old) {
         var order = [], pending = [], raw = {};
         function progress() {
             var got = Object.keys(raw).length;
@@ -870,6 +870,23 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                 entries.push({ id: id, sys: c[0], sub: c[1] });
             });
             if (!entries.length) throw new Error('no products');
+            // A part was added or hidden since the last index run: keep the saved order (Chance's category
+            // order) for everything it knows, and put anything new after it, so the page never falls back
+            // to biggest-first between runs.
+            if (old && old.groups) {
+                var rs = {}, rt = {}, rp = {}, n = 0;
+                old.groups.forEach(function (g, gi) {
+                    rs[g[0]] = gi;
+                    g[1].forEach(function (t, ti) { rt[g[0] + '|' + t[0]] = ti; t[1].forEach(function (id) { rp[id] = n++; }); });
+                });
+                var at = {}; entries.forEach(function (e, i) { at[e.id] = i; });
+                var r = function (m, k) { return k in m ? m[k] : 1e9; };
+                entries.sort(function (a, b) {
+                    return r(rs, a.sys) - r(rs, b.sys) || r(rt, a.sys + '|' + a.sub) - r(rt, b.sys + '|' + b.sub) ||
+                        r(rp, a.id) - r(rp, b.id) || at[a.id] - at[b.id];
+                });
+                keepTypeOrder = true;
+            }
             finish();
         });
     }
@@ -885,7 +902,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         // Tile pictures don't depend on the part count, so keep them even when the index is out of
         // date (a part added or hidden since the last run) and the parts load the slow way.
         if (idx && idx.v === 2) { tileImg = idx.img || {}; typeImg = idx.timg || {}; if (idx.pimg) pageImg = idx.pimg; }
-        if (!idx || idx.v !== 2 || idx.total !== total) return slowPath(total);
+        if (!idx || idx.v !== 2 || idx.total !== total) return slowPath(total, idx && idx.v === 2 ? idx : null);
         entries = [];
         keepTypeOrder = true;
         idx.groups.forEach(function (g) {
