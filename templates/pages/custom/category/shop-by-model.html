@@ -431,7 +431,10 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     function live() { return entries.filter(function (e) { return !gone[e.id]; }); }
     function subKey(e) { return e.sub || '*'; } // '*' = parts sitting straight in the system
     function typeLabel(k) { return k === '*' ? 'Other' : k; }
-    function groupBy(list, keyOf, last) {
+    // Part types keep the index's order (the category page's own subcategory order, Dec 11 2026);
+    // systems, and types on the slow path with no index, go biggest first.
+    var keepTypeOrder = false;
+    function groupBy(list, keyOf, last, keep) {
         var map = {}, order = [];
         list.forEach(function (e) {
             var k = keyOf(e);
@@ -442,12 +445,12 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
             .sort(function (a, b) {
                 if (a.name === last) return 1;
                 if (b.name === last) return -1;
-                return b.items.length - a.items.length;
+                return keep ? 0 : b.items.length - a.items.length;
             });
     }
     function groups(list) { return groupBy(list, function (e) { return e.sys; }, 'Other Parts'); }
     function types(list) {
-        var ts = groupBy(list, subKey, '*');
+        var ts = groupBy(list, subKey, '*', keepTypeOrder);
         return ts.length === 1 && ts[0].name === '*' ? [] : ts;
     }
     // Dec 10 2026 (Michael): pointing at a part picture shows its second picture (often the where-it-goes diagram).
@@ -882,6 +885,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         if (idx && idx.v === 2) { tileImg = idx.img || {}; typeImg = idx.timg || {}; if (idx.pimg) pageImg = idx.pimg; }
         if (!idx || idx.v !== 2 || idx.total !== total) return slowPath(total);
         entries = [];
+        keepTypeOrder = true;
         idx.groups.forEach(function (g) {
             g[1].forEach(function (t) { t[1].forEach(function (id) { entries.push({ id: id, sys: g[0], sub: t[0] }); }); });
         });
