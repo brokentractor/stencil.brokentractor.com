@@ -780,9 +780,8 @@ window.BT_MODELS = {
   "SD100", "TF300", "TF300RT"
   ],
   3668: /* Case Rough Terrain Forklift Parts  ← updated */ [
-  "584", "584B", "584C", "584D", "584E", "584G", "585", "585B", "585C", "585D", "585E", "585G",
-  "585H", "585XL", "586", "586B", "586C", "586D", "586E", "586G", "586H", "588", "588G", "588H",
-  "686G", "688G", "788", "2616", "5854D", "7000"
+  "584", "584C", "584D", "584E", "585", "585C", "585D", "585E", "585G", "586", "586C", "586D",
+  "586E", "586G", "586H", "588G", "588H"
   ],
   3653: /* Case Articulated Dump Truck Parts  ← updated */ [
   "300", "325", "327B", "330", "330B", "335", "335B", "340", "340B", "AD300", "AD330"
@@ -4342,4 +4341,22 @@ window.BT_MODEL_PAGES = {
   'case|skid steer loader|TV380B': '/c/case-tv380-series-skid-steer-parts/',
   'case|skid steer loader|TV450': '/c/case-tv450-series-skid-steer-parts/',
   'case|skid steer loader|TV450B': '/c/case-tv450-series-skid-steer-parts/',
+  // Dec 11 2026: Case forklift model pages
+  'case|rough terrain forklift|584': '/c/case-584-forklift-parts/',
+  'case|rough terrain forklift|584C': '/c/case-584c-forklift-parts/',
+  'case|rough terrain forklift|584D': '/c/case-584d-forklift-parts/',
+  'case|rough terrain forklift|584E': '/c/case-584e-forklift-parts/',
+  'case|rough terrain forklift|585': '/c/case-585-forklift-parts/',
+  'case|rough terrain forklift|585C': '/c/case-585c-forklift-parts/',
+  'case|rough terrain forklift|585D': '/c/case-585d-forklift-parts/',
+  'case|rough terrain forklift|585E': '/c/case-585e-forklift-parts/',
+  'case|rough terrain forklift|585G': '/c/case-585g-forklift-parts/',
+  'case|rough terrain forklift|586': '/c/case-586-forklift-parts/',
+  'case|rough terrain forklift|586C': '/c/case-586c-forklift-parts/',
+  'case|rough terrain forklift|586D': '/c/case-586d-forklift-parts/',
+  'case|rough terrain forklift|586E': '/c/case-586e-forklift-parts/',
+  'case|rough terrain forklift|586G': '/c/case-586g-forklift-parts/',
+  'case|rough terrain forklift|586H': '/c/case-586h-forklift-parts/',
+  'case|rough terrain forklift|588G': '/c/case-588g-forklift-parts/',
+  'case|rough terrain forklift|588H': '/c/case-588h-forklift-parts/',
 };
