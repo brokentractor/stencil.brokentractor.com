@@ -390,8 +390,10 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         t = t.charAt(0).toUpperCase() + t.slice(1);
         return t in TYPE_ALIAS ? TYPE_ALIAS[t] : t;
     }
+    // Dec 11 2026 (Chance): the part type is the FIRST named level under the system, the same
+    // subcategories the system's own page lists (model-number-only levels are skipped).
     function typeOf(crumbs) {
-        for (var i = crumbs.length - 1; i >= 3; i--) {
+        for (var i = 3; i < crumbs.length; i++) {
             var t = cleanSub(crumbs[i], crumbs[2]);
             if (t) return t;
         }
@@ -431,8 +433,8 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     function live() { return entries.filter(function (e) { return !gone[e.id]; }); }
     function subKey(e) { return e.sub || '*'; } // '*' = parts sitting straight in the system
     function typeLabel(k) { return k === '*' ? 'Other' : k; }
-    // Part types keep the index's order (the category page's own subcategory order, Dec 11 2026);
-    // systems, and types on the slow path with no index, go biggest first.
+    // Systems and part types keep the index's order (the category pages' own order, Dec 11 2026,
+    // Chance); with no index (slow path) they go biggest first.
     var keepTypeOrder = false;
     function groupBy(list, keyOf, last, keep) {
         var map = {}, order = [];
@@ -448,7 +450,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                 return keep ? 0 : b.items.length - a.items.length;
             });
     }
-    function groups(list) { return groupBy(list, function (e) { return e.sys; }, 'Other Parts'); }
+    function groups(list) { return groupBy(list, function (e) { return e.sys; }, 'Other Parts', keepTypeOrder); }
     function types(list) {
         var ts = groupBy(list, subKey, '*', keepTypeOrder);
         return ts.length === 1 && ts[0].name === '*' ? [] : ts;
