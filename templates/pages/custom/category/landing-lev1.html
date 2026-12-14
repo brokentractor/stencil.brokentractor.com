@@ -116,7 +116,7 @@ category:
         'Caterpillar', 'Case', 'Deere', 'JD', 'Cat', 'Komatsu', 'Kobelco', 'Hitachi', 'Ford', 'Bobcat', 'Kubota', 'JCB', 'Volvo', 'Takeuchi', 'Hyundai', 'Daewoo',
         'Doosan', 'IH Dresser', 'IH', 'Gehl', 'Mustang', 'Dresser', 'Link-Belt', 'Linkbelt', 'King Kutter', 'Long', 'Yanmar', 'JLG',
         'Samsung', 'Mitsubishi', 'Hanix', 'Koehring', 'Ditch Witch', 'Tigercat', 'Sumitomo', 'Timberjack', 'Liebherr', 'Genie', 'IHI',
-        'Wacker Neuson', 'Hyster', 'Galion', 'Fordson'];
+        'Wacker Neuson', 'Hyster', 'Galion', 'Fordson', 'Farmall'];
     // numbers that aren't model numbers: "4WD", "3-Bolt", "8-Speed", "40HP", "(210C-410G)". "480-Series" is a model.
     var notModel = function(w){ return /^(\d+wd|\d+x\d+|\d+-(bolt|speed)|\d{1,2}-series|\d+hp|\d+'|\(.*)$/i.test(w); };
     // Dec 2026: Farmall Cub and the letter-series tractors (U, C/N, JX-U, MXU) count as models
@@ -141,6 +141,9 @@ category:
     // "JD Tractor Glass 6000-7000 Series"              -> { brand: "JD", model: "6000-7000 Series", type: "Tractor Glass" }
     function parse(name) {
         var brand = brandOf(name);
+        // "Case IH Farmall 60-95 ..." -> label "Case IH Farmall" (Farmall is a line, not a second brand)
+        var fm = brand && name.slice(brand.length).match(/^\s+Farmall(?=\s)/i);
+        if (fm) brand = name.slice(0, brand.length + fm[0].length);
         tokOK = !!brand || /^farmall /i.test(name);
         // two brands joined by a slash: "JD/Timberjack Tracked Feller Buncher Filters" -> headline "John Deere / Timberjack"
         var pair = !brand && name.match(/^(\S+)\/(\S+)\s+(.+)$/);
