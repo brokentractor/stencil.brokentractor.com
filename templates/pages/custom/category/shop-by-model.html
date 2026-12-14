@@ -189,6 +189,16 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     .sbm-tilesec { padding: 12px 12px 14px; }
     .sbm-tilemode .sbm-toolbar { padding: 12px 12px 4px; }
     .sbm-tilemode .sbm-status { padding: 4px 12px 10px; }
+    /* Phone filters, compact (Chance, Dec 2026): System and Search without labels (the box says what it is),
+       "Sort by" beside its dropdown, Clear filters on the same row. */
+    .sbm-tilemode .sbm-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .sbm-tilemode .sbm-field--select, .sbm-tilemode .sbm-field--sub, .sbm-tilemode .sbm-field--search { grid-column: 1 / -1; max-width: none; }
+    .sbm-tilemode .sbm-field--select > span, .sbm-tilemode .sbm-field--sub > span, .sbm-tilemode .sbm-field--search > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .sbm-tilemode .sbm-field--sort { flex-direction: row; align-items: center; gap: 8px; min-width: 0; }
+    .sbm-tilemode .sbm-field--sort > span { white-space: nowrap; }
+    .sbm-tilemode .sbm-clear { align-self: center; padding: 8px 12px; }
+    /* Phones: no System / Part type dropdowns (Chance, Dec 2026); the system tiles pick the system. */
+    .sbm-tilemode .sbm-field--select, .sbm-tilemode .sbm-field--sub.is-on { display: none; }
     .sbm .category-header { margin-top: 0; }
     .sbm-group { padding: 4px 12px 12px; }
     .sbm-row { grid-template-columns: 72px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
@@ -241,7 +251,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
             </label>
             <label class="sbm-field sbm-field--search">
                 <span>Search these parts</span>
-                <input type="search" id="sbm-search" placeholder="Part name or part number" autocomplete="off" disabled>
+                <input type="search" id="sbm-search" placeholder="Search by part name or number" autocomplete="off" disabled>
             </label>
             <label class="sbm-field sbm-field--sort">
                 <span>Sort by</span>
@@ -438,8 +448,15 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     var sortBy = ''; // '' = index order; price-asc | price-desc | name-asc | name-desc
     var allLoaded = false;
     // Which part-type sections the shopper has opened (key "system|type"); kept across redraws.
+    // 1 = opened, 0 = closed by the shopper. Sections with AUTO_OPEN parts or fewer start open,
+    // to save a click (Chance, Dec 2026), unless the shopper closed them.
     var opened = {};
-    function isOpen(sys, type) { return !!query || !!opened[sys + '|' + type]; }
+    var AUTO_OPEN = 5;
+    function isOpen(sys, type, n) {
+        if (query) return true;
+        var k = sys + '|' + type;
+        return k in opened ? !!opened[k] : (n || 99) <= AUTO_OPEN;
+    }
 
     function live() { return entries.filter(function (e) { return !gone[e.id]; }); }
     function subKey(e) { return e.sub || '*'; } // '*' = parts sitting straight in the system
@@ -580,7 +597,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                     out.preview = ts.slice(0, PREVIEW_TYPES).map(function (t) { return { name: t.name, n: t.items.length, items: t.items.slice(0, PREVIEW_ROWS) }; });
                     out.shown = [].concat.apply([], out.preview.map(function (p) { return p.items; }));
                 } else if (collapse && TILES) {
-                    out.shown = isOpen(g.name, '#') ? ordered : [];
+                    out.shown = isOpen(g.name, '#', g.items.length) ? ordered : [];
                 } else if (collapse) {
                     out.shown = ordered.slice(0, SHOW);
                 }
@@ -670,13 +687,13 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         if (TILES && v.collapse) {
             groupsEl.innerHTML = '<section class="sbm-group"><h2>All parts by system <span>' + v.list.length + ' parts</span></h2>' +
                 v.systems.map(function (g) {
-                    var open = isOpen(g.name, '#');
+                    var open = isOpen(g.name, '#', g.total);
                     var body = !open ? '' : g.types.length > 1
                         ? g.types.map(function (t) {
                             return '<div class="sbm-sub"><h3>' + esc(typeLabel(t.name)) + ' <span>' + t.items.length + (t.items.length === 1 ? ' part' : ' parts') + '</span></h3>' + rows(t.items) + '</div>';
                         }).join('')
                         : rows(g.shown);
-                    return '<details class="sbm-fold sbm-fold--sys" data-sysfold="' + esc(g.name) + '"' + (open ? ' open' : '') + '>' +
+                    return '<details class="sbm-fold sbm-fold--sys" data-sysfold="' + esc(g.name) + '" data-n="' + g.total + '"' + (open ? ' open' : '') + '>' +
                         '<summary><span class="sbm-fold__name">' + esc(g.name) + '</span><span class="sbm-fold__n">' + g.total + (g.total === 1 ? ' part' : ' parts') + '</span></summary>' + body + '</details>';
                 }).join('') + '</section>';
             return;
@@ -701,12 +718,12 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
                 body = jump + rows(g.shown) +
                     (g.shown.length < g.total ? '<button type="button" class="sbm-more" data-sys="' + esc(g.name) + '" data-sub="">Show all ' + g.total + ' ' + esc(g.name) + ' parts' + (CARD_STYLE === 'c' && g.types.length > 1 ? ', by part type' : '') + '</button>' : '');
             } else if (g.types.length > 1) {
-                var allOpen = g.types.every(function (t) { return isOpen(g.name, t.name); });
+                var allOpen = g.types.every(function (t) { return isOpen(g.name, t.name, t.items.length); });
                 body = (query ? '' : '<p class="sbm-foldall"><button type="button" class="sbm-link" data-foldall="' + (allOpen ? '0' : '1') + '">' +
                     (allOpen ? 'Close all part types' : 'Open all ' + g.types.length + ' part types') + '</button></p>') +
                     g.types.map(function (t) {
                         var n = t.items.length;
-                        return '<details class="sbm-fold" data-fold="' + esc(g.name + '|' + t.name) + '"' + (isOpen(g.name, t.name) ? ' open' : '') + '>' +
+                        return '<details class="sbm-fold" data-fold="' + esc(g.name + '|' + t.name) + '"' + (isOpen(g.name, t.name, t.items.length) ? ' open' : '') + '>' +
                             '<summary>' + (typeImg[g.name + '|' + t.name] ? '<span class="sbm-fold__img"><img loading="lazy" decoding="async" src="' + esc(typeImg[g.name + '|' + t.name]) + '" alt=""></span>' : '') + '<span class="sbm-fold__name">' + esc(typeLabel(t.name)) + '</span><span class="sbm-fold__n">' + n + (n === 1 ? ' part' : ' parts') + '</span></summary>' +
                             rows(t.items) + '</details>';
                     }).join('');
@@ -770,8 +787,8 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
         var d = e.target;
         if (!d.getAttribute || !d.hasAttribute('data-sysfold')) return;
         var k = d.getAttribute('data-sysfold') + '|#';
-        if (d.open === !!opened[k]) return;
-        if (d.open) opened[k] = 1; else delete opened[k];
+        if (d.open === isOpen(d.getAttribute('data-sysfold'), '#', +d.getAttribute('data-n'))) return;
+        opened[k] = d.open ? 1 : 0;
         if (d.open) render();
     }, true);
     groupsEl.addEventListener('click', onPick);
@@ -791,7 +808,7 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     groupsEl.addEventListener('toggle', function (e) {
         var d = e.target;
         if (!d.getAttribute || !d.getAttribute('data-fold') || query) return;
-        if (d.open) opened[d.getAttribute('data-fold')] = 1; else delete opened[d.getAttribute('data-fold')];
+        opened[d.getAttribute('data-fold')] = d.open ? 1 : 0;
         var fa = d.closest('.sbm-group') && d.closest('.sbm-group').querySelector('[data-foldall]');
         if (fa) {
             var all = d.closest('.sbm-group').querySelectorAll('.sbm-fold');
