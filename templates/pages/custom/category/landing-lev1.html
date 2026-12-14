@@ -119,7 +119,9 @@ category:
         'Wacker Neuson', 'Hyster', 'Galion', 'Fordson'];
     // numbers that aren't model numbers: "4WD", "3-Bolt", "8-Speed", "40HP", "(210C-410G)". "480-Series" is a model.
     var notModel = function(w){ return /^(\d+wd|\d+x\d+|\d+-(bolt|speed)|\d{1,2}-series|\d+hp|\d+'|\(.*)$/i.test(w); };
-    var hasModel = function(w){ return /\d/.test(w) && !notModel(w); };
+    // Dec 2026: Farmall Cub and the letter-series tractors (U, C/N, JX-U, MXU) count as models
+    var hasModel = function(w){ return (/\d/.test(w) && !notModel(w)) || (tokOK && /^(cub|mxu|u|c\/n|jx-u|jx-c\/n)$/i.test(w)); };
+    var tokOK = false; // only on names that start with a brand or Farmall (not 'Magnum, Maxxum, MXU & Puma Cab Glass')
     var brandOf = function(name){
         var found = '';
         BRANDS.some(function(b){
@@ -131,14 +133,15 @@ category:
     // A lone dash is a range: "310 - 310G" (Dec 2026) stays one model headline instead of "310" + "310G Dozer Parts".
     var isJoin = function(w){ return w === ',' || w === '/' || w === '&' || w === '-' || w === '–' || /^and$/i.test(w); };
     // "580B, Early 580C": "Early" / "Late" right after a comma and before a model number stays with it
-    var isPre = function(w, next){ return /^(early|late)$/i.test(w) && hasModel(next || ''); };
+    var isPre = function(w, next){ return /^(early|late|hydro)$/i.test(w) && hasModel(next || ''); };
     // words that stay with a model number: "580 Super K", "3000-4000 Series", "35D ZTS", "650H LT", "35 P-Tier", "580C Late"
-    var isSuffix = function(w){ return /^(super|series|turbo|phase|p-tier|g-tier|early|late)$/i.test(w) || /^([A-Z]{1,3}|I{1,3}|IV)$/.test(w); };
+    var isSuffix = function(w){ return /^(super|series|turbo|phase|p-tier|g-tier|early|late|maxxum|magnum|steiger|puma|lo-boy|david|brown)$/i.test(w) || /^([A-Z]{1,3}|I{1,3}|IV)$/.test(w); };
 
     // "Case 450B Dozer Hydraulic Cylinders & Seal Kits" -> { brand: "Case", model: "450B", type: "Dozer Hydraulic Cylinders & Seal Kits" }
     // "JD Tractor Glass 6000-7000 Series"              -> { brand: "JD", model: "6000-7000 Series", type: "Tractor Glass" }
     function parse(name) {
         var brand = brandOf(name);
+        tokOK = !!brand || /^farmall /i.test(name);
         // two brands joined by a slash: "JD/Timberjack Tracked Feller Buncher Filters" -> headline "John Deere / Timberjack"
         var pair = !brand && name.match(/^(\S+)\/(\S+)\s+(.+)$/);
         if (pair && brandOf(pair[1] + ' ') && brandOf(pair[2] + ' '))
@@ -151,7 +154,7 @@ category:
         while (i < words.length && !hasModel(words[i])) i++;
         if (i === words.length) {
             // letter series, no number: "JD J & K Series Tracked Feller Buncher Filters", "JD M Series ..."
-            var ls = name.slice(brand.length).trim().match(/^(.*?)\b([A-Z]{1,2}(?:\s*(?:,|&|\/|and)\s*[A-Z]{1,2})*\s+Series)\b\s*(.*)$/);
+            var ls = name.slice(brand.length).trim().match(/^(.*?)\b([A-Z]{1,3}(?:\s*(?:,|&|\/|and)\s*[A-Z]{1,3})*\s+Series)\b\s*(.*)$/);
             return ls ? { brand: brand, model: ls[2], type: (ls[1] + ' ' + ls[3]).trim() } : null;
         }
         var j = i;
