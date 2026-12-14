@@ -412,29 +412,54 @@ html:not(.sbm-js) .sbm-layout, .sbm-failed .sbm-layout { display: none; }
     }
     // Dec 11 2026 (Chance): the part type is the FIRST named level under the system, the same
     // subcategories the system's own page lists (model-number-only levels are skipped).
+    // Dec 14 2026 (Chance): a plain "Pins, Bushings & Links" level is only a folder; when the catalog
+    // splits it further (Boom & Tower, Frame & Stabilizer, Pin Kits...), use that split instead.
+    var PIN_WRAP = /^(?:pins?|bushings?|links?)(?:\s*(?:,|&|and)?\s*(?:pins?|bushings?|links?))*$/i;
+    var lastWrapped = false; // typeOf's last answer came from under a pins folder
     function typeOf(crumbs) {
+        var wrap = '';
+        lastWrapped = false;
         for (var i = 3; i < crumbs.length; i++) {
             var t = cleanSub(crumbs[i], crumbs[2]);
-            if (t) return t;
+            if (!t) continue;
+            if (PIN_WRAP.test(t)) { wrap = wrap || t; lastWrapped = true; continue; }
+            return t;
         }
-        return '';
+        return wrap;
     }
     // Returns [system, part type]; part type is '' when the part sits straight in the system.
-    function systemOf(node) {
+    function systemOf(node, pref) {
         var found = [];
         (node.categories.edges || []).forEach(function (e) {
             var crumbs = e.node.breadcrumbs.edges.map(function (b) { return b.node.name; });
             if (!typeName && pendingNoun && crumbs.length >= 3 && pendingNoun.test(crumbs[1]) && !/by model$/i.test(crumbs[2])) setType(crumbs);
             if (crumbs.length < 3 || crumbs[1] !== typeName) return;
             if (/by model$/i.test(crumbs[2]) || /specs/i.test(crumbs[2])) return;
-            found.push([clean(crumbs[2]), typeOf(crumbs)]);
+            var ty = typeOf(crumbs);
+            // under a pins folder: does the path name this page's model (pref.__model, "580C")?
+            var mine = lastWrapped && pref && pref.__model ? pref.__model.test(crumbs.slice(3).join(' | ')) : false;
+            found.push([clean(crumbs[2]), ty, lastWrapped, mine]);
         });
         var real = found.filter(function (f) { return !/^used parts$/i.test(f[0]); });
         var pool = real.length ? real : found;
         if (!pool.length) return ['Other Parts', ''];
-        var sys = pool[0][0], sub = '';
-        pool.forEach(function (f) { if (!sub && f[0] === sys && f[1]) sub = f[1]; });
-        return [sys, sub];
+        var sys = pool[0][0], subs = [], pins = false, rank = {};
+        pool.forEach(function (f) {
+            if (f[0] !== sys || !f[1]) return;
+            if (subs.indexOf(f[1]) < 0) subs.push(f[1]);
+            if (f[2]) pins = true;
+            // this model's own pins split 3, a category not in a pins folder 2, another model's pins split 1
+            var r = f[3] ? 3 : f[2] ? 1 : 2;
+            rank[f[1]] = Math.max(rank[f[1]] || 0, r);
+        });
+        // Other systems keep the first part type found (Dec 11 rule).
+        if (!pins) return [sys, subs[0] || '', []];
+        // Dec 14 2026: a part filed in several ranges ("580B-580SE Dipper & Bucket" and "580K Bucket Parts")
+        // goes to a real split before a plain "Pins, Bushings & Links" folder, then (sbm_index.js passes pref)
+        // to the part type most used on this page, so it joins this model's own categories.
+        var score = function (s) { return (PIN_WRAP.test(s) ? 0 : 1e6) + rank[s] * 1e5 + ((pref && pref[sys + '|' + s]) || 0); };
+        var sub = subs.slice().sort(function (a, b) { return score(b) - score(a) || subs.indexOf(a) - subs.indexOf(b); })[0] || '';
+        return [sys, sub, subs];
     }
     // entries: every part as {id, sys, sub} in display order. byId: loaded details. gone: IDs the
     // storefront didn't return (hidden since the index was built); they drop out of the counts.
