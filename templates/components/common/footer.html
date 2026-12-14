@@ -770,7 +770,7 @@ function btNormalizeModelSpacing(q) {
         var types = [['loader-backhoe', 'backhoe'], ['backhoe-loader', 'backhoe'], ['backhoe', 'backhoe'], ['compact-track-loader', 'skid steer'], ['crawler-dozer', 'dozer'],
             ['dozer', 'dozer'], ['wheel-loader', 'wheel loader'], ['skid-steer', 'skid steer'], ['excavator', 'excavator'], ['rough-terrain-forklift', 'forklift'], ['trencher', 'trencher'], ['telehandler', 'telehandler'], ['motor-grader', 'motor grader'],
             ['articulated-dump-truck', 'dump truck'], ['roller', 'compactor / roller'],
-            ['track-loader', 'skid steer'], ['crawler-loader', 'dozer'], ['loader-landscaper', 'tractor loader'], ['utility-tractor', 'ih tractor'], ['tractor', 'ih tractor']];
+            ['track-loader', 'skid steer'], ['crawler-loader', 'dozer'], ['loader-landscaper', 'tractor loader'], ['utility-tractor', 'ih tractor'], ['tractor', 'ih tractor'], ['crawler', 'dozer']];
         var b = null, t = null, i;
         for (i = 0; i < brands.length; i++) if (slug.indexOf(brands[i][0] + '-') === 0) { b = brands[i]; break; }
         if (!b) return;
@@ -779,7 +779,7 @@ function btNormalizeModelSpacing(q) {
         if (!t) return;
         var model = rest.slice(0, -(t[0].length + 1))
             .replace(/(-(hydraulic|mini|compact|midi|wheeled|crawler|full-size|electric|lt|xlt|wt|lgp|series-iii|50th-anniversary))+$/, '')
-            .toUpperCase().replace(/-TURBO$/, 'T').replace(/-/g, ' ');
+            .replace(/-p-tier$/, 'p').toUpperCase().replace(/-TURBO$/, 'T').replace(/-/g, ' ');
         var url = window.btModelPageFor({ brand: b[1], type: t[1], model: model });
         if (!url) return;
         // "Case CX460 Hydraulic Excavator: 46-Ton ..." -> "Case CX460 Hydraulic Excavator"
