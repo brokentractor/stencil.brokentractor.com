@@ -760,13 +760,17 @@ function btNormalizeModelSpacing(q) {
     (function () {
         var path = location.pathname;
         if (path.indexOf('/specs/') !== 0) return;
-        var hero = document.querySelector('.spotlight-hero');
+        // Dec 14 2026: older spec pages (Farmall 140, IH 340, International 1466) have no spotlight banner;
+        // the link goes under their page title instead.
+        var hero = document.querySelector('.spotlight-hero') || document.querySelector('.product-header__inner');
         if (!hero) return;
         var slug = path.replace(/^\/specs\/|\/$/g, '');
-        var brands = [['john-deere', 'John Deere'], ['case', 'Case']];
+        // Dec 14 2026: International, Farmall and IH tractor spec pages are Case IH tractors (My Machine key 'case|ih tractor|...').
+        var brands = [['john-deere', 'John Deere'], ['case', 'Case'], ['international', 'Case'], ['farmall', 'Case'], ['ih', 'Case']];
         var types = [['loader-backhoe', 'backhoe'], ['backhoe-loader', 'backhoe'], ['backhoe', 'backhoe'], ['compact-track-loader', 'skid steer'], ['crawler-dozer', 'dozer'],
             ['dozer', 'dozer'], ['wheel-loader', 'wheel loader'], ['skid-steer', 'skid steer'], ['excavator', 'excavator'], ['rough-terrain-forklift', 'forklift'], ['trencher', 'trencher'], ['telehandler', 'telehandler'], ['motor-grader', 'motor grader'],
-            ['articulated-dump-truck', 'dump truck'], ['roller', 'compactor / roller']];
+            ['articulated-dump-truck', 'dump truck'], ['roller', 'compactor / roller'],
+            ['track-loader', 'skid steer'], ['crawler-loader', 'dozer'], ['loader-landscaper', 'tractor loader'], ['utility-tractor', 'ih tractor'], ['tractor', 'ih tractor']];
         var b = null, t = null, i;
         for (i = 0; i < brands.length; i++) if (slug.indexOf(brands[i][0] + '-') === 0) { b = brands[i]; break; }
         if (!b) return;
@@ -774,13 +778,14 @@ function btNormalizeModelSpacing(q) {
         for (i = 0; i < types.length; i++) if (rest.slice(-(types[i][0].length + 1)) === '-' + types[i][0]) { t = types[i]; break; }
         if (!t) return;
         var model = rest.slice(0, -(t[0].length + 1))
-            .replace(/(-(hydraulic|mini|compact|midi|wheeled|crawler|full-size|electric|lt|xlt|wt|lgp))+$/, '')
+            .replace(/(-(hydraulic|mini|compact|midi|wheeled|crawler|full-size|electric|lt|xlt|wt|lgp|series-iii|50th-anniversary))+$/, '')
             .toUpperCase().replace(/-TURBO$/, 'T').replace(/-/g, ' ');
         var url = window.btModelPageFor({ brand: b[1], type: t[1], model: model });
         if (!url) return;
         // "Case CX460 Hydraulic Excavator: 46-Ton ..." -> "Case CX460 Hydraulic Excavator"
-        var h1 = document.querySelector('.spotlight-title');
-        var label = h1 ? h1.textContent.split(':')[0].replace(/\s*\([^)]*\)\s*$/, '').trim() : b[1] + ' ' + model;
+        // "Farmall 140 Tractor Specs, Parts, and Serial Numbers" / "IH 340 Utility Tractor | Parts..." -> the machine name
+        var h1 = document.querySelector('.spotlight-title') || document.querySelector('#producttitle');
+        var label = h1 ? h1.textContent.split(/:|\s[|\u2013-]\s|\s+Specs\b/)[0].replace(/\s*\([^)]*\)\s*$/, '').trim() : b[1] + ' ' + model;
         var a = document.createElement('a');
         a.className = 'bt-spec-shop';
         a.href = url;
