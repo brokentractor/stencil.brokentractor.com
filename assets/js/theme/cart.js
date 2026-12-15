@@ -17,7 +17,18 @@ export default class Cart extends PageManager {
 
         this.bindEvents();
 
+        // Lift gate line (Dec 2026): fix the cart if it is missing or left over.
+        this.syncLiftGate().then(changed => { if (changed) this.refreshContent(); });
+
         next();
+    }
+
+    /**
+     * Keep the one "Lift Gate" item in step with the items that answered Yes
+     * (templates/components/common/lift-gate-sync.html). Resolves true if the cart changed.
+     */
+    syncLiftGate() {
+        return window.btLiftGateSync ? window.btLiftGateSync() : Promise.resolve(false);
     }
 
     cartUpdate($target) {
@@ -52,7 +63,7 @@ export default class Cart extends PageManager {
                 // if the quantity is changed "1" from "0", we have to remove the row.
                 const remove = (newQty === 0);
 
-                this.refreshContent(remove);
+                this.syncLiftGate().then(() => this.refreshContent(remove));
             } else {
                 $el.val(oldQty);
                 swal({
@@ -67,7 +78,8 @@ export default class Cart extends PageManager {
         this.$overlay.show();
         utils.api.cart.itemRemove(itemId, (err, response) => {
             if (response.data.status === 'succeed') {
-                this.refreshContent(true);
+                // Removing the last Yes item also removes the Lift Gate line, so reload in that case.
+                this.syncLiftGate().then(changed => (changed ? window.location.reload() : this.refreshContent(true)));
             } else {
                 swal({
                     text: response.data.errors.join('\n'),

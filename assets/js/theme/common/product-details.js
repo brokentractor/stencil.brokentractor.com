@@ -234,17 +234,30 @@ export default class ProductDetails {
 
             this.trackAddToCart(form);
 
-            // Open preview modal and update content
-            if (this.previewModal) {
-                this.previewModal.open();
+            // Lift gate "Yes" adds the separate $99 Lift Gate item (Dec 2026,
+            // templates/components/common/lift-gate-sync.html). Finish that before showing the cart.
+            const liftGate = window.btLiftGateSync ? window.btLiftGateSync() : Promise.resolve(false);
 
-                this.updateCartContent(this.previewModal, response.data.cart_item.hash);
-            } else {
-                this.$overlay.show();
-                // if no modal, redirect to the cart page
-                this.redirectTo(response.data.cart_item.cart_url || this.context.urls.cart);
-            }
+            liftGate.then(() => this.showAddedToCart(response));
         });
+    }
+
+    /**
+     * Open the added-to-cart preview, or go to the cart page if there is no preview modal.
+     *
+     * @param {Object} response itemAdd response
+     */
+    showAddedToCart(response) {
+        // Open preview modal and update content
+        if (this.previewModal) {
+            this.previewModal.open();
+
+            this.updateCartContent(this.previewModal, response.data.cart_item.hash);
+        } else {
+            this.$overlay.show();
+            // if no modal, redirect to the cart page
+            this.redirectTo(response.data.cart_item.cart_url || this.context.urls.cart);
+        }
     }
 
     /**

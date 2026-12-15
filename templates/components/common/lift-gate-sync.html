@@ -1,0 +1,75 @@
+{{!-- ============================================================
+   Broken Tractor - lift gate as its own order line (Dec 15 2026, Michael, for Christy).
+   Freight listings ask "Do you need lift gate help?". The "Yes" answer used to add $99 to
+   the part's own price, so SAP showed one line and nobody could tell a lift gate was bought.
+   Now "Yes" costs $0 on the listing and this script keeps ONE "Lift Gate" item
+   (product 9867, SKU "Lift Gate", $99) in the cart whenever any item answered Yes,
+   once per order no matter how many items. No Yes items left = the Lift Gate item is removed.
+
+   window.btLiftGateSync() returns a Promise of true when it changed the cart.
+   Called by: product-details.js after Add to Cart, cart.js on load / qty change / remove,
+   and on its own on the checkout page (reloads once so checkout shows the new total).
+   ============================================================ --}}
+<script>
+(function () {
+  var LIFT_GATE_ID = 9867;
+  var QUESTION = /lift ?gate/i;
+  var YES = /^\s*yes/i;
+  var running = null;
+
+  function json(r) { if (!r.ok) throw new Error(r.status); return r.status === 204 ? null : r.json(); }
+  function call(method, url, body) {
+    return fetch(url, {
+      method: method, credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(json);
+  }
+
+  function sync() {
+    return call('GET', '/api/storefront/carts?include=lineItems.physicalItems.options').then(function (carts) {
+      var cart = carts && carts[0];
+      if (!cart) return false;
+      var items = (cart.lineItems && cart.lineItems.physicalItems) || [];
+      var gates = items.filter(function (i) { return i.productId === LIFT_GATE_ID; });
+      var wantsGate = items.some(function (i) {
+        return i.productId !== LIFT_GATE_ID && (i.options || []).some(function (o) {
+          return QUESTION.test(o.name || '') && YES.test(o.value || '');
+        });
+      });
+      var base = '/api/storefront/carts/' + cart.id + '/items';
+      var steps = [];
+
+      if (wantsGate && !gates.length) {
+        steps.push(function () { return call('POST', base, { lineItems: [{ productId: LIFT_GATE_ID, quantity: 1 }] }); });
+      } else if (wantsGate) {
+        // keep exactly one line with quantity 1
+        if (gates[0].quantity !== 1) {
+          steps.push(function () { return call('PUT', base + '/' + gates[0].id, { lineItem: { productId: LIFT_GATE_ID, quantity: 1 } }); });
+        }
+        gates.slice(1).forEach(function (g) { steps.push(function () { return call('DELETE', base + '/' + g.id); }); });
+      } else {
+        gates.forEach(function (g) { steps.push(function () { return call('DELETE', base + '/' + g.id); }); });
+      }
+
+      return steps.reduce(function (p, s) { return p.then(s); }, Promise.resolve()).then(function () { return steps.length > 0; });
+    });
+  }
+
+  window.btLiftGateSync = function () {
+    if (!running) {
+      running = sync().catch(function () { return false; }).then(function (changed) { running = null; return changed; });
+    }
+    return running;
+  };
+
+  // Checkout page: the checkout app does not see cart changes until it reloads.
+  if (/\/checkout/.test(location.pathname) && !/order-confirmation/.test(location.pathname)) {
+    window.btLiftGateSync().then(function (changed) {
+      var key = 'btLiftGateReload';
+      if (changed && !sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); location.reload(); }
+      else if (!changed) sessionStorage.removeItem(key);
+    });
+  }
+})();
+</script>
