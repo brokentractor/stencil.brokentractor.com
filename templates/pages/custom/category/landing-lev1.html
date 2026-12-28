@@ -147,8 +147,13 @@ category:
         tokOK = !!brand || /^farmall /i.test(name);
         // two brands joined by a slash: "JD/Timberjack Tracked Feller Buncher Filters" -> headline "John Deere / Timberjack"
         var pair = !brand && name.match(/^(\S+)\/(\S+)\s+(.+)$/);
-        if (pair && brandOf(pair[1] + ' ') && brandOf(pair[2] + ' '))
-            return { brand: '', model: pair[1].replace(/^(JD|Deere)$/i, 'John Deere') + ' / ' + pair[2], type: pair[3] };
+        if (pair && brandOf(pair[1] + ' ') && brandOf(pair[2] + ' ')) {
+            // Dec 2026: with a model number after it ("JD/Timberjack 360D, 360DC Forestry Parts") the pair is the small
+            // brand label, like a single brand; without one it stays the headline, as before
+            if (!pair[3].split(/[\s,]+/).some(function(w){ return /\d/.test(w) && !notModel(w); }))
+                return { brand: '', model: pair[1].replace(/^(JD|Deere)$/i, 'John Deere') + ' / ' + pair[2], type: pair[3] };
+            brand = pair[1] + '/' + pair[2];
+        }
         // a second brand right after the first: "JD Timberjack Tracked Feller Buncher Filters" -> headline "Timberjack"
         var rest = name.slice(brand.length).trim(), second = brand && brandOf(rest + ' ');
         if (second && rest.length > second.length) return { brand: brand, model: second, type: rest.slice(second.length).trim() };
@@ -245,7 +250,7 @@ category:
 
     var esc = function(s){ var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
     // the label always says "John Deere", whatever spelling the category name uses (JD / Deere)
-    var showBrand = function(s){ return s.replace(/^(JD|Deere)(?=\s|$)/i, 'John Deere'); };
+    var showBrand = function(s){ return s.replace(/^(JD|Deere)(?=\s|\/|$)/i, 'John Deere').replace(/\s*\/\s*/, ' / '); };
     // "Dozer Parts" -> yellow "Dozer" + small white "PARTS" label underneath (boss, Nov 2026)
     var splitParts = function(s){ var m = s.match(/^(.+?)\s+(parts)$/i); return m ? { head: m[1], tail: m[2] } : { head: s, tail: '' }; };
     var tailHtml = function(sp){ return sp.tail ? '<span class="bt-sub__tail">' + esc(sp.tail) + '</span>' : ''; };
