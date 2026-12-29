@@ -236,6 +236,15 @@ category:
         });
     }
 
+    // Model pages with too many names for the number check ("Ford NAA Jubilee Tractor Parts", "Fordson Major Tractor
+    // Parts"): "Tractor Parts" goes in the small white label and only the model is yellow (Michael, Dec 2026)
+    var tractorTail = /^(.+?)\s+(tractor parts)$/i;
+    var tractorList = !modelList && items.filter(function(it){ return it.p && tractorTail.test(it.p.model); }).length / items.length >= 0.8;
+    if (tractorList) items.forEach(function(it){
+        var m = it.p && it.p.model.match(tractorTail);
+        if (m) { it.p.model = m[1]; it.p.tail = m[2]; }
+    });
+
     // Pages under these parents list ONE model's part types ("Case 450 Series Track Rock Guards"...), so the
     // part is the headline (yellow) and the model goes in the white line under it (Michael, Nov 2026).
     var PART_FIRST_PARENTS = ['/c/case-dozer-track-undercarriage-parts/'];
@@ -258,7 +267,7 @@ category:
         if (!it.span) return;
         var html, sp;
         if (it.p) {
-            sp = splitParts(it.p.model);
+            sp = it.p.tail ? { head: it.p.model, tail: it.p.tail } : splitParts(it.p.model);
             var long = sp.head.length > (it.p.part ? 22 : 16);
             html = (it.p.brand ? '<span class="bt-sub__brand">' + esc(showBrand(it.p.brand)) + '</span>' : '') +
                 '<span class="bt-sub__model' + (long ? ' bt-sub__model--long' : '') + '">' + esc(sp.head) + '</span>' + tailHtml(sp) +
@@ -280,7 +289,7 @@ category:
     withModel.forEach(function(it){ var k = it.p.model.toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
     var bar = document.createElement('div');
     bar.className = 'bt-mjump';
-    bar.innerHTML = '<label for="bt-mjump-sel">Jump to:</label><select id="bt-mjump-sel"><option value="">' + (modelList ? 'Choose your model' : 'Choose a part type') + '</option></select>';
+    bar.innerHTML = '<label for="bt-mjump-sel">Jump to:</label><select id="bt-mjump-sel"><option value="">' + (modelList || tractorList ? 'Choose your model' : 'Choose a part type') + '</option></select>';
     var sel = bar.querySelector('select');
     items.forEach(function(it){
         var label = it.p ? it.p.model : it.span.textContent.trim();
