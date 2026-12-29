@@ -236,131 +236,9 @@ function btNormalizeModelSpacing(q) {
     }
 })();
 
-// Zero-result retry (Nov 2026). Klevu needs every word to match, so one extra word
-// ("1997 case 580 super l fuel pump") empties a search we have parts for. ONLY when a
-// 3+ word search finds nothing, retry without years/filler words, then without generic
-// words (backhoe, assembly, case...). Accept a retry only if it finds 1-60 products (a
-// focused set, not fuzzy junk); otherwise leave the normal "no results" page alone.
-// Searches that already return results are never touched.
-(function () {
-    var landing = document.querySelector('.klevuLanding');
-    if (!landing) return;
-    var params = new URLSearchParams(window.location.search);
-    var q = (params.get('search_query') || '').trim();
-    var from = params.get('bt_from');
-
-    // Help box shown when a search still finds nothing (after any retry): points the
-    // customer to call/text or the Parts Request form so a dead-end search can become a lead.
-    var helpShown = false;
-    function showHelp() {
-        if (helpShown || !q) return;
-        helpShown = true;
-        var box = document.createElement('div');
-        box.className = 'bt-noresults-help';
-        box.style.cssText = 'font-size:17px;line-height:1.5;color:#222;background:#fff8e1;border:1px solid #e0c060;padding:14px 18px;margin:0 0 16px;';
-        box.innerHTML = '<p style="margin:0 0 6px;font-size:19px;font-weight:700;">Can\'t find your part? We may still be able to get it.</p>' +
-            '<p style="margin:0;">Call or text <a class="bt-help-phone" href="tel:+18009097060" style="font-weight:700;color:#8a6100;text-decoration:underline;">(800) 909-7060</a> with the part number, or send us a ' +
-            '<a class="bt-help-request" href="/pages/parts-request/" style="font-weight:700;color:#8a6100;text-decoration:underline;">Parts Request</a>.</p>';
-        landing.parentNode.insertBefore(box, landing);
-        btMMTrack('search_no_results_help_shown', { search_term: q });
-        box.querySelector('.bt-help-phone').addEventListener('click', function () { btMMTrack('search_no_results_help_call', { search_term: q }); });
-        box.querySelector('.bt-help-request').addEventListener('click', function () { btMMTrack('search_no_results_help_request', { search_term: q }); });
-    }
-
-    if (from) {
-        var note = document.createElement('p');
-        note.className = 'bt-retry-note';
-        note.style.cssText = 'font-size:16px;line-height:1.5;color:#222;background:#fff8e1;border:1px solid #e0c060;padding:10px 14px;margin:0 0 16px;';
-        note.textContent = 'We could not find an exact match for "' + from + '". Showing results for "' + q + '" instead.';
-        landing.parentNode.insertBefore(note, landing);
-        btMMTrack('search_zero_retry_shown', { search_original: from, search_retry: q });
-        return;
-    }
-    // Part numbers typed with dashes/dots/slashes/spaces ("338-1462", "jd4219t-ce") that find
-    // nothing get one retry with those characters removed ("3381462").
-    var qWords = q.split(/\s+/);
-    var isPn = qWords.length <= 2 && /[-.\/\s]/.test(q) && qWords.every(function (w) { return /\d/.test(w); });
-    if (!isPn && qWords.length < 3) {
-        // No retry for short searches: just watch Klevu's results for its "no results" message.
-        var watch = new MutationObserver(function () {
-            if (/no results found/i.test(landing.textContent)) { watch.disconnect(); showHelp(); }
-        });
-        watch.observe(landing, { childList: true, subtree: true });
-        setTimeout(function () { watch.disconnect(); }, 15000);
-        return;
-    }
-
-    var STOP = ['for','a','an','the','on','of','to','my','with','and','in','at','from','fits','fit','fitting','that','this','is','am','are','i','im','need','needs','looking','find','trying','want','part','parts','number','num','no','oem','new','used','please','price','precio','sale','right','left','side','sides','both','hand','rh','lh','year','model','serial','equipment','machine','what','where','which','does','do','you','have','compatible'];
-    var GENERIC = ['backhoe','backhoes','loader','loaders','tractor','tractors','dozer','dozers','crawler','excavator','assembly','assy','set','complete','replacement','series','ii','2wd','4wd','case'];
-    function candidates(s) {
-        var words = s.toLowerCase()
-            .replace(/[^a-z0-9\s-]/g, ' ')
-            .replace(/\b(19|20)\d{2}\b/g, ' ')
-            .replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
-        var out = [];
-        function push(arr) {
-            var c = arr.join(' ');
-            if (arr.length >= 2 && c !== s.toLowerCase() && out.indexOf(c) === -1) out.push(c);
-        }
-        var a = words.filter(function (w) { return STOP.indexOf(w) === -1; });
-        push(a);
-        push(a.filter(function (w) { return GENERIC.indexOf(w) === -1; }));
-        return out;
-    }
-    // Part words the shopper typed (no model numbers, years, or filler). Nov 2026: a
-    // retry is only used if its top results actually name the part they asked for,
-    // e.g. "wire harness 580L" must not turn into a control cable or AC blower.
-    var FILLER = ['kit','kits','rebuild','rebuilt','repair','replace','genuine','original','heavy','duty','upper','lower','front','rear','inner','outer','one','two','three','super','nseries','john','deere','ford','holland','cat','caterpillar','bobcat','kubota','komatsu','international','farmall','landscaper','landscapers','landscrapers','forklift','forklifts','wheel'];
-    function keyWords(s) {
-        var out = [];
-        s.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/\b(19|20)\d{2}\b/g, ' ')
-          .split(/\s+/).forEach(function (w) {
-            if (w.length < 3 || /\d/.test(w) || STOP.indexOf(w) > -1 || GENERIC.indexOf(w) > -1 || FILLER.indexOf(w) > -1) return;
-            w = w.replace(/(es|s)$/, '');
-            if (out.indexOf(w) === -1) out.push(w);
-        });
-        return out;
-    }
-    // Main noun (last part word) must appear in a top-5 result name, plus at least half the part words.
-    function namesMatch(names, keys) {
-        if (!keys.length) return true;
-        var head = keys[keys.length - 1], need = Math.ceil(keys.length / 2);
-        return names.some(function (nm) {
-            if (nm.indexOf(head) === -1) return false;
-            return keys.filter(function (k) { return nm.indexOf(k) > -1; }).length >= need;
-        });
-    }
-    function look(term) {
-        return fetch('https://uscs33v2.ksearchnet.com/cs/v2/search', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ context: { apiKeys: ['klevu-171839235759717388'] },
-                recordQueries: [{ id: 'bt', typeOfRequest: 'SEARCH',
-                    settings: { query: { term: term }, limit: 5, typeOfRecords: ['KLEVU_PRODUCT'] } }] })
-        }).then(function (r) { return r.json(); })
-          .then(function (d) {
-              var res = d.queryResults[0];
-              return { n: res.meta.totalResultsFound || 0,
-                       names: (res.records || []).map(function (x) { return (x.name || '').toLowerCase(); }) };
-          });
-    }
-    function count(term) { return look(term).then(function (r) { return r.n; }); }
-    count(q).then(function (n) {
-        if (n > 0) return;
-        var list = isPn ? [q.toLowerCase().replace(/[-.\/\s]/g, '')] : candidates(q);
-        var keys = isPn ? [] : keyWords(q);
-        (function next(i) {
-            if (i >= list.length) { showHelp(); return; }
-            look(list[i]).then(function (r) {
-                var m = r.n;
-                if (m > 0 && m <= 60 && namesMatch(r.names, keys)) {
-                    window.location.replace('/search.php?search_query=' + encodeURIComponent(list[i]) +
-                        '&bt_from=' + encodeURIComponent(q));
-                } else { next(i + 1); }
-            }).catch(function () { showHelp(); });
-        })(0);
-    }).catch(function () {});
-})();
-
+</script>
+<script src="{{cdn 'js/bt-search.js'}}"></script>
+<script>
 (function () {
     try {
         var machines = JSON.parse(localStorage.getItem('bt_machines') || '[]');
@@ -546,6 +424,19 @@ function btNormalizeModelSpacing(q) {
             var klSfToken = klSfTokenMeta ? klSfTokenMeta.getAttribute('content') : '';
             var klBadgeTimer = null;
             var klMatchedIds = [];   // product ids confirmed to fit, accumulated across batches
+            var klExactIds = [];     // product ids whose SKU is the part number searched
+            var klPartWords = (function () {
+                var q = new URLSearchParams(window.location.search).get('search_query') || '';
+                return [q].concat(q.split(/\s+/))
+                    .filter(function (w) { return /\d/.test(w); })
+                    .map(window.btSearch.squash);
+            })();
+            // "87429373-CTP" style SKUs (part number + brand) count as the part number too.
+            function btIsExactPart(sku) {
+                return !!sku && [sku, sku.replace(/-[a-z]+$/i, '')].some(function (v) {
+                    return klPartWords.indexOf(window.btSearch.squash(v)) !== -1;
+                });
+            }
 
             // Does this product's fitment/description text match the model typed in the query?
             // Word-boundary match so "580C" can't match inside "580CK" — stricter than the
@@ -560,9 +451,9 @@ function btNormalizeModelSpacing(q) {
                 });
             }
 
-            // Move fitting cards ahead of non-fitting ones, preserving Klevu's order within each group.
+            // Exact part number first, then fitting cards, then the rest, preserving Klevu's order within each group.
             function btRerankKlevuCards() {
-                if (!klMatchedIds.length) return;
+                if (!klMatchedIds.length && !klExactIds.length) return;
                 // Respect an explicit non-relevance sort chosen by the customer
                 var sorts = document.querySelectorAll('.klevuLanding select');
                 for (var s = 0; s < sorts.length; s++) {
@@ -577,18 +468,17 @@ function btNormalizeModelSpacing(q) {
                 var cards = Array.prototype.filter.call(list.children, function (n) {
                     return n.matches && n.matches('li.klevuProduct[data-id]') && !isNaN(parseInt(n.getAttribute('data-id'), 10));
                 });
-                var hits = [], rest = [];
+                var exact = [], hits = [], rest = [];
                 cards.forEach(function (c) {
-                    (klMatchedIds.indexOf(parseInt(c.getAttribute('data-id'), 10)) !== -1 ? hits : rest).push(c);
+                    var id = parseInt(c.getAttribute('data-id'), 10);
+                    (klExactIds.indexOf(id) !== -1 ? exact : klMatchedIds.indexOf(id) !== -1 ? hits : rest).push(c);
                 });
-                if (!hits.length || !rest.length) return;
-                var already = true;
-                for (var j = 0; j < hits.length; j++) { if (cards[j] !== hits[j]) { already = false; break; } }
-                if (already) return;
+                var ordered = exact.concat(hits, rest);
+                if (ordered.every(function (c, j) { return c === cards[j]; })) return;
                 klObserver.disconnect();
-                hits.concat(rest).forEach(function (c) { list.appendChild(c); });
+                ordered.forEach(function (c) { list.appendChild(c); });
                 klObserver.observe(klLanding, { childList: true, subtree: true });
-                if (!window._mmRerankTracked) {
+                if (hits.length && !window._mmRerankTracked) {
                     window._mmRerankTracked = true;
                     window.btMMTrack('mm_results_reranked', {
                         mm_model: klQueryModel || (machines[0] && machines[0].model) || '',
@@ -610,7 +500,7 @@ function btNormalizeModelSpacing(q) {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + klSfToken },
                     body: JSON.stringify({
-                        query: '{ site { products(entityIds: [' + uniqueIds.join(',') + '], first: 50) { edges { node { entityId description customFields { edges { node { name value } } } } } } } }'
+                        query: '{ site { products(entityIds: [' + uniqueIds.join(',') + '], first: 50) { edges { node { entityId sku description customFields { edges { node { name value } } } } } } } }'
                     })
                 })
                 .then(function (r) { return r.json(); })
@@ -641,6 +531,7 @@ function btNormalizeModelSpacing(q) {
                         }
                         // When the query names a model, rank strictly by what fits THAT model;
                         // otherwise rank by the customer's saved machine.
+                        if (btIsExactPart(p.sku) && klExactIds.indexOf(p.entityId) === -1) klExactIds.push(p.entityId);
                         var isRankMatch = klQueryModel ? qMatch : matched.length > 0;
                         if (isRankMatch && klMatchedIds.indexOf(p.entityId) === -1) {
                             klMatchedIds.push(p.entityId);
@@ -1301,30 +1192,7 @@ function btNormalizeModelSpacing(q) {
 
     renderMachines();
 
-    // ── Search query filler ──────────────────────────────────────────
-    (function () {
-        var searchEl = document.getElementById('search');
-        if (!searchEl) return;
-        function appendModel() {
-            var ms = getMachines();
-            if (!ms.length) return;
-            var model = ms[0].model;
-            var val = searchEl.value.trim();
-            if (val && val.toLowerCase().indexOf(model.toLowerCase()) === -1) {
-                searchEl.value = val + ' ' + model;
-                window.btMMTrack('mm_search_append', { mm_model: model });
-            }
-        }
-        searchEl.addEventListener('keydown', function (e) {
-            if (e.key !== 'Enter') return;
-            appendModel();
-        });
-        var searchForm = searchEl.closest('form');
-        if (searchForm) {
-            var submitBtn = searchForm.querySelector('[type="submit"]');
-            if (submitBtn) submitBtn.addEventListener('click', appendModel);
-        }
-    })();
+    // The saved model is added to searches by btSearch in assets/js/bt-search.js.
 
 
 })();
