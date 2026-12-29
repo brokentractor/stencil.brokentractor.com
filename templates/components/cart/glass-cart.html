@@ -1,0 +1,54 @@
+{{!-- ============================================================
+   Broken Tractor - glass in the cart (Dec 29 2026, Michael).
+   Goes with components/bt-checkout/glass-block.html, which stops glass at checkout.
+   1. PayPal, Pay Later, Venmo, Apple Pay, Google Pay and Amazon Pay buttons on the cart page
+      collect the address in their own window and can finish the order without our checkout
+      page, so the glass check never ran. They are hidden while glass is in the cart. The
+      same choices are in the checkout Payment step.
+   2. When the shipping estimate is set to Canada, Alaska, Hawaii or anywhere outside the
+      lower 48, the Checkout button is replaced by the red message.
+   Must stay above the wallet buttons in pages/cart.html so they never flash.
+   ============================================================ --}}
+{{> components/common/glass-rules }}
+<style>
+body.bt-glass-cart .cart-additionalCheckoutButtons { display: none !important; }
+body.bt-glass-cart-stop main[data-cart] .cart-actions,
+body.bt-glass-cart-stop main[data-cart] .shipping-quotes { display: none !important; }
+main[data-cart] #bt-glass-msg { clear: both; margin: 16px 0; text-align: left; }
+</style>
+<div id="bt-glass-cart-spot"></div>
+<script>
+(function () {
+  var LOWER48 = /^(Alabama|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|District of Columbia|Florida|Georgia|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming)$/i;
+
+  function glassInCart() {
+    return [].map.call(document.querySelectorAll('[data-bt-product]'), function (row) {
+      return { productId: row.getAttribute('data-bt-product'), name: row.getAttribute('data-bt-name') || '' };
+    }).filter(window.btGlass.isGlass);
+  }
+  // Text of the picked option, or '' while it is still on "Country" / "State/province".
+  function picked(name) {
+    var s = document.querySelector('form[data-shipping-estimator] select[name="' + name + '"]');
+    var o = s && s.options[s.selectedIndex];
+    return o && /^\d+$/.test(o.value) && o.value !== '0' ? o.text.trim() : '';
+  }
+  function estimateBlocked() {
+    var country = picked('shipping-country'), state = picked('shipping-state');
+    if (!country) return false;
+    if (country !== 'United States') return true;
+    return !!state && !LOWER48.test(state);
+  }
+  function update() {
+    var glass = glassInCart(), stop = glass.length > 0 && estimateBlocked();
+    document.body.classList.toggle('bt-glass-cart', glass.length > 0);
+    document.body.classList.toggle('bt-glass-cart-stop', stop);
+    var spot = document.getElementById('bt-glass-cart-spot'), msg = document.getElementById('bt-glass-msg');
+    var key = JSON.stringify(glass);
+    if (msg && (!stop || msg.getAttribute('data-key') !== key)) { msg.parentNode.removeChild(msg); msg = null; }
+    if (stop && !msg) spot.appendChild(window.btGlass.buildMsg(glass, 'Use the X beside each one above to remove it.'));
+  }
+  update();
+  document.addEventListener('change', update);
+  setInterval(update, 400);   // the cart redraws itself after quantity changes and removals
+})();
+</script>

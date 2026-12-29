@@ -61,6 +61,8 @@ main[data-cart] .bt-total-note__phone { white-space: nowrap; }
                 {{> components/cart/totals}}
             </div>
 
+            {{> components/cart/glass-cart}}
+
             {{#if cart.show_primary_checkout_button}}
                 <div class="cart-actions">
                     <a class="button button--primary" href="{{urls.checkout.single_address}}" title="{{lang 'cart.checkout.title'}}">{{lang 'cart.checkout.button'}}</a>
