@@ -99,6 +99,11 @@ function myFunction() {
 
   if (clearBtn) clearBtn.style.display = filter ? "inline-block" : "none";
 
+  // Same model rule as the "Filter by Model" box (assets/js/bt-fits.js), so "Case 580C" and "580 Super D"
+  // work here too. It only adds matches: anything the plain text search finds still shows.
+  const modelFilter = filter.trim() && window.btFits
+    ? window.btFits.modelFilter(filter, table.caption ? table.caption.textContent : "", window.btGetAliases) : null;
+
   let visibleCount = 0;
 
   for (let i = 0; i < tr.length; i++) {
@@ -111,12 +116,19 @@ function myFunction() {
     const descEl  = tr[i].getElementsByClassName("ListDescription")[0];
     const partEl  = tr[i].getElementsByClassName("sku")[0];
 
-    const modelTxt = modelEl ? (modelEl.textContent || modelEl.innerText) : "";
+    // The My Machine badge sits in the same cell; leave its text out.
+    let modelTxt = "";
+    if (modelEl) {
+      const copy = modelEl.cloneNode(true);
+      copy.querySelectorAll(".bt-fits-badge").forEach(function (b) { b.remove(); });
+      modelTxt = copy.textContent;
+    }
     const descTxt  = descEl  ? (descEl.textContent  || descEl.innerText)  : "";
     const partTxt  = partEl  ? (partEl.textContent  || partEl.innerText)  : "";
 
     const haystack = (modelTxt + " " + descTxt + " " + partTxt).toUpperCase();
-    const visible  = !filter || haystack.indexOf(filter) > -1;
+    const visible  = !filter.trim() || haystack.indexOf(filter.trim()) > -1 ||
+      (!!modelFilter && modelFilter.hasModel && modelFilter.shows({ brand: tr[i].getAttribute("data-brand") || "", fitsModel: modelTxt }));
 
     tr[i].style.display = visible ? "" : "none";
     if (visible) visibleCount++;

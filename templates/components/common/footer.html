@@ -238,6 +238,7 @@ function btNormalizeModelSpacing(q) {
 
 </script>
 <script src="{{cdn 'js/bt-search.js'}}"></script>
+<script src="{{cdn 'js/bt-fits.js'}}"></script>
 <script>
 (function () {
     try {
@@ -280,57 +281,13 @@ function btNormalizeModelSpacing(q) {
             }
         }
 
-        // Expands letter-suffix ranges: "721–f" → "721 721a 721b ... 721f"
-        // and "550e–h" → "550e 550f 550g 550h"
-        function btExpandRanges(text) {
-            return text.replace(/([a-z]?\d+[a-z]?)[\u2013\-]([a-z])\b/g, function (match, base, endLetter) {
-                var nm = base.match(/^([a-z]?\d+)([a-z])?$/);
-                if (!nm) return match;
-                var num = nm[1], startLetter = nm[2] || '';
-                var expanded = [base];
-                var s = startLetter ? startLetter.charCodeAt(0) : 'a'.charCodeAt(0) - 1;
-                var e = endLetter.charCodeAt(0);
-                for (var c = s + 1; c <= e; c++) expanded.push(num + String.fromCharCode(c));
-                return expanded.join(' ');
-            });
-        }
-
-        // Checks if a model falls within a numeric range like "sr130–sr270" or "410–465"
-        function btInNumericRange(term, fitsText) {
-            var mm = term.match(/^([a-z]*)(\d+)([a-z]*)$/);
-            if (!mm) return false;
-            var mPfx = mm[1], mNum = parseInt(mm[2]), mSfx = mm[3];
-            var re = /([a-z]*)(\d+)([a-z]*)[\u2013\-]([a-z]*)(\d+)([a-z]*)/g;
-            var m;
-            while ((m = re.exec(fitsText)) !== null) {
-                var sPfx = m[1], sNum = parseInt(m[2]), sSfx = m[3];
-                var ePfx = m[4], eNum = parseInt(m[5]), eSfx = m[6];
-                // Skip part-number-shaped codes (e.g. "223-0609", "495-81227") that only look
-                // like ranges: a real model range has no leading-zero endpoint, isn't reversed,
-                // and doesn't span thousands.
-                if (/^0\d/.test(m[5]) || eNum < sNum || (eNum - sNum) > 2000) continue;
-                if ((sPfx === mPfx || ePfx === mPfx) && (sSfx === mSfx || eSfx === mSfx)) {
-                    if (mNum >= sNum && mNum <= eNum) return true;
-                }
-            }
-            return false;
-        }
-
-        // Returns matching model labels from the fleet for a given FitsModel text.
-        function btMatchingModels(fitsText) {
-            var expandedText = btExpandRanges(fitsText);
-            var matched = [];
-            for (var i = 0; i < machines.length; i++) {
-                var m = machines[i];
-                if (!m.model) continue;
-                var terms = [m.model.toLowerCase()].concat(btGetAliases(m.model).map(function (a) { return a.toLowerCase(); }));
-                if (terms.some(function (t) {
-                    return expandedText.indexOf(t) !== -1 || btInNumericRange(t, expandedText);
-                })) {
-                    matched.push(m.model);
-                }
-            }
-            return matched;
+        // Returns the saved models that fit a part { brand, fitsModel, description }.
+        // The rule itself (whole model names, brand must match) is in assets/js/bt-fits.js.
+        function btMatchingModels(p) {
+            var read = window.btFits.part(p);
+            return machines.filter(function (m) {
+                return m.model && m.brand && window.btFits.matches({ brand: m.brand, names: [m.model].concat(btGetAliases(m.model)) }, read);
+            }).map(function (m) { return m.model; });
         }
 
         // ── Fitment badge on product page ──
@@ -338,10 +295,13 @@ function btNormalizeModelSpacing(q) {
         if (pvBadge) {
             var pvFitsEl  = document.querySelector('dd.FitsModel');
             var pvDescEl  = document.querySelector('.pv-description');
-            var pvFitsText = (pvFitsEl  ? pvFitsEl.textContent  : '') + ' ' +
-                             (pvDescEl  ? pvDescEl.textContent  : '');
-            if (pvFitsText.trim()) {
-                var pvMatched = btMatchingModels(pvFitsText.toLowerCase());
+            var pvPart = {
+                brand: pvBadge.getAttribute('data-brand') || '',
+                fitsModel: pvFitsEl ? pvFitsEl.textContent : '',
+                description: pvDescEl ? pvDescEl.innerHTML : ''
+            };
+            if (pvPart.fitsModel.trim() || (pvDescEl && pvDescEl.textContent.trim())) {
+                var pvMatched = btMatchingModels(pvPart);
                 if (pvMatched.length) {
                     pvBadge.className = 'bt-fits-badge';
                     pvBadge.innerHTML = '&#10003; Potential Match for ' + pvMatched.join(', ');
@@ -367,8 +327,11 @@ function btNormalizeModelSpacing(q) {
                 fitsModelCells.forEach(function (cell) {
                     var row = cell.closest('tr');
                     var descEl = row ? row.querySelector('.bt-desc') : null;
-                    var rowText = cell.textContent + ' ' + (descEl ? descEl.textContent : '');
-                    var cellMatched = btMatchingModels(rowText.toLowerCase());
+                    var cellMatched = btMatchingModels({
+                        brand: row ? row.getAttribute('data-brand') || '' : '',
+                        fitsModel: cell.textContent,
+                        description: descEl ? descEl.innerHTML : ''
+                    });
                     if (cellMatched.length) {
                         var badge = document.createElement('span');
                         badge.className = 'bt-fits-badge';
@@ -396,7 +359,7 @@ function btNormalizeModelSpacing(q) {
                         'Authorization': 'Bearer ' + sfToken
                     },
                     body: JSON.stringify({
-                        query: '{ site { products(entityIds: [' + productIds.join(',') + '], first: 50) { edges { node { entityId description } } } } }'
+                        query: '{ site { products(entityIds: [' + productIds.join(',') + '], first: 50) { edges { node { entityId description brand { name } } } } } }'
                     })
                 })
                 .then(function (r) { return r.json(); })
@@ -408,6 +371,7 @@ function btNormalizeModelSpacing(q) {
                         if (row) {
                             var descEl = row.querySelector('.bt-desc');
                             if (descEl) descEl.innerHTML = p.description || '';
+                            if (p.brand) row.setAttribute('data-brand', p.brand.name);
                         }
                     });
                 })
@@ -438,17 +402,12 @@ function btNormalizeModelSpacing(q) {
                 });
             }
 
-            // Does this product's fitment/description text match the model typed in the query?
-            // Word-boundary match so "580C" can't match inside "580CK" — stricter than the
-            // saved-machine badges, because a typed model is explicit intent.
-            function btQueryModelMatches(combinedText) {
+            // Does this part list the model typed in the query? Same rule as the badges; the brand
+            // only counts when it was typed too ("john deere 350 water pump").
+            var klQueryBrand = window.btFits.brandsIn(new URLSearchParams(window.location.search).get('search_query') || '')[0] || '';
+            function btQueryModelMatches(p) {
                 if (!klQueryModel) return false;
-                var expanded = btExpandRanges(combinedText);
-                var terms = [klQueryModel.toLowerCase()].concat(btGetAliases(klQueryModel).map(function (a) { return a.toLowerCase(); }));
-                return terms.some(function (t) {
-                    var esc = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                    return new RegExp('(^|[^a-z0-9-])' + esc + '([^a-z0-9-]|$)').test(expanded) || btInNumericRange(t, expanded);
-                });
+                return window.btFits.matches({ brand: klQueryBrand, names: [klQueryModel].concat(btGetAliases(klQueryModel)) }, window.btFits.part(p));
             }
 
             // Exact part number first, then fitting cards, then the rest, preserving Klevu's order within each group.
@@ -500,7 +459,7 @@ function btNormalizeModelSpacing(q) {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + klSfToken },
                     body: JSON.stringify({
-                        query: '{ site { products(entityIds: [' + uniqueIds.join(',') + '], first: 50) { edges { node { entityId sku description customFields { edges { node { name value } } } } } } } }'
+                        query: '{ site { products(entityIds: [' + uniqueIds.join(',') + '], first: 50) { edges { node { entityId sku description brand { name } customFields { edges { node { name value } } } } } } } }'
                     })
                 })
                 .then(function (r) { return r.json(); })
@@ -515,9 +474,9 @@ function btNormalizeModelSpacing(q) {
                                 if (cf.node.name === 'FitsModel') fitsModel = cf.node.value;
                             });
                         }
-                        var combinedText = (fitsModel + ' ' + (p.description || '')).toLowerCase();
-                        var matched = machines.length ? btMatchingModels(combinedText) : [];
-                        var qMatch = btQueryModelMatches(combinedText);
+                        var klPart = { brand: p.brand ? p.brand.name : '', fitsModel: fitsModel, description: p.description };
+                        var matched = machines.length ? btMatchingModels(klPart) : [];
+                        var qMatch = btQueryModelMatches(klPart);
                         if (matched.length || qMatch) {
                             var card = document.querySelector('li.klevuProduct[data-id^="' + p.entityId + '"]');
                             if (card && !card.querySelector('.bt-fits-badge')) {

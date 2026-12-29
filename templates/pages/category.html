@@ -148,19 +148,19 @@ function btEscapeHtml(s) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
   });
 }
-function btEscapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-// A model matches when it STARTS with the search: "480" finds 480B, 480C, 480CK, 480E (Chance, Nov 2026).
-// It must start there, so "610" never finds 2610, and a search ending in a digit can't run into
-// more digits, so "480" never finds 4800.
-function btModelMatch(code, filterUpper) {
-  if (code.indexOf(filterUpper) !== 0) return false;
-  return !(/\d$/.test(filterUpper) && /\d/.test(code.charAt(filterUpper.length)));
+// The matching itself is btFits.modelFilter in assets/js/bt-fits.js, next to the My Machine badge rule.
+function btHighlightModels(cell, text, modelFilter) {
+  // The My Machine badge sits in the same cell; keep it when the text is redrawn.
+  var badges = Array.from(cell.querySelectorAll('.bt-fits-badge'));
+  cell.innerHTML = !modelFilter ? btEscapeHtml(text) : modelFilter.pieces(text).map(function (p) {
+    return p.hit ? '<mark class="bt-hl">' + btEscapeHtml(p.text) + '</mark>' : btEscapeHtml(p.text);
+  }).join('');
+  badges.forEach(function (b) { cell.appendChild(b); });
 }
-function btHighlightModel(text, filterUpper) {
-  // Wrap the whole matching model ("480CK" for a search of "480"), bounded by start, comma, slash, space.
-  var tail = /\d$/.test(filterUpper) ? '(?!\\d)[^\\s,/()]*' : '[^\\s,/()]*';
-  var re = new RegExp('(^|[\\s,/])(' + btEscapeRegex(filterUpper) + tail + ')', 'gi');
-  return btEscapeHtml(text).replace(re, '$1<mark class="bt-hl">$2</mark>');
+function btCellModels(cell) {
+  var copy = cell.cloneNode(true);
+  copy.querySelectorAll('.bt-fits-badge').forEach(function (b) { b.remove(); });
+  return copy.textContent;
 }
 
 // Wait a beat after the user stops typing before filtering, so the table
@@ -173,14 +173,17 @@ function myFunctionDebounced() {
 }
 
 function myFunction() {
+  if (!window.btFits) { myFunctionDebounced(); return; } // footer script still loading
   const input     = document.getElementById("myInput");
-  const filter    = (input.value || "").trim().toUpperCase();
+  const filter    = (input.value || "").trim();
   const table     = document.getElementById("slidetable");
   const tr        = table.getElementsByTagName("tr");
   const clearBtn  = document.getElementById("myInputClear");
   const noResults = document.getElementById("myInputNoResults");
 
   if (clearBtn) clearBtn.style.display = filter ? "inline-block" : "none";
+
+  const modelFilter = window.btFits.modelFilter(filter, table.caption ? table.caption.textContent : "", window.btGetAliases);
 
   let visibleCount = 0;
 
@@ -192,33 +195,15 @@ function myFunction() {
 
     const modelEl = tr[i].getElementsByClassName("FitsModel")[0];
 
-    // Keep the untouched original text so we can re-highlight / clear cleanly.
-    let modelTxt = "";
-    if (modelEl) {
-      if (!modelEl.dataset.orig) modelEl.dataset.orig = modelEl.textContent;
-      modelTxt = modelEl.dataset.orig;
-    }
+    const modelTxt = modelEl ? btCellModels(modelEl) : "";
 
-    // Split the model list (commas / slashes) and show the row when one model
-    // starts with the search (see btModelMatch). Parenthetical qualifiers are
-    // stripped first, so "580C (Early Split-Pistons)" still matches "580C".
-    let visible = !filter;
-    if (filter && modelEl) {
-      const models = modelTxt.split(/[,/]/);
-      for (let m = 0; m < models.length; m++) {
-        const code = models[m].replace(/\([^)]*\)/g, '').trim().toUpperCase();
-        if (btModelMatch(code, filter)) { visible = true; break; }
-      }
-    }
+    const visible = !filter || (!!modelEl && modelFilter.shows({
+      brand: tr[i].getAttribute("data-brand") || "",
+      fitsModel: modelTxt
+    }));
 
-    // Highlight the matching model in yellow (Ctrl-F style); clear otherwise.
-    if (modelEl) {
-      if (filter && visible) {
-        modelEl.innerHTML = btHighlightModel(modelTxt, filter);
-      } else {
-        modelEl.textContent = modelTxt;
-      }
-    }
+    // Highlight the matching models in yellow (Ctrl-F style); clear otherwise.
+    if (modelEl) btHighlightModels(modelEl, modelTxt, filter && visible ? modelFilter : null);
 
     tr[i].style.display = visible ? "" : "none";
     if (visible) visibleCount++;
