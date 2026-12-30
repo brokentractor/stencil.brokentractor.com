@@ -5,5 +5,99 @@
     </h1>
     <div class="klevuLanding"></div>
 </section>
+{{!-- Phones (Dec 30 2026): Klevu's "Narrow by" panel pushed every product below the first screen. Below
+      768px it starts closed behind a Filter button that shares a row with Sort; the second search box and
+      Items Per Page are hidden. Klevu redraws everything inside .klevuLanding after each pick, so the row is
+      put back each time and "open" is kept on .klevuLanding itself, which survives. Desktop is untouched.
+      The rules hang on .bt-phone-filters (set by the script): if the script fails, the panel just shows. --}}
+<style>
+    .bt-filter-row { display: none; }
+    @media only screen and (max-width: 767px) {
+        .bt-phone-filters .kuSearchResultsSearchBarContainer,
+        .bt-phone-filters .kuDropItemsPerpage,
+        .bt-phone-filters:not(.bt-filters-open) .kuFilters { display: none !important; }
+        .bt-filter-row { display: flex; gap: 8px; margin: 8px 0; }
+        .bt-filter-btn {
+            flex: 0 0 auto; min-height: 46px; padding: 0 14px; border: 2px solid #000; border-radius: 0;
+            background: #ffbe00; color: #000; font-size: 16px; font-weight: 700; cursor: pointer;
+        }
+        .bt-filter-btn::after {
+            content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 2px 3px 10px;
+            border: solid #000; border-width: 0 2px 2px 0; transform: rotate(45deg);
+        }
+        .bt-filter-btn[aria-expanded="true"]::after { margin-bottom: -2px; transform: rotate(-135deg); }
+        .bt-filter-btn:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+        .klevuLanding .bt-filter-row .kuDropSortBy { flex: 1 1 auto; min-width: 0; margin: 0; }
+        .klevuLanding .bt-filter-row .kuDropSortBy .kuDropdownLabel {
+            display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 46px;
+            padding: 4px 26px 4px 10px; font-size: 15px; line-height: 1.2; color: #000;
+        }
+        .klevuLanding .bt-filter-row .kuDropSortBy .kuDropdownLabel::after { top: 50%; right: 12px; margin-top: -6px; }
+        .klevuLanding .bt-filter-row .kuDropSortBy .kuDropOption { font-size: 15px; padding: 10px; }
+    }
+</style>
+<script>
+(function () {
+    var root = document.querySelector('.klevuLanding');
+    if (!root || !window.MutationObserver || !window.matchMedia) return;
+    var phone = window.matchMedia('(max-width: 767px)');
+    var picked = null;   // filter chosen with the keyboard, so focus can go back to it after the redraw
+    root.classList.add('bt-phone-filters');
+
+    function setOpen(open) {
+        root.classList.toggle('bt-filters-open', open);
+        Array.prototype.forEach.call(root.querySelectorAll('.bt-filter-btn'), function (b) {
+            b.setAttribute('aria-expanded', String(open));
+        });
+    }
+    // One list of results (Products, Other results): Filter + Sort in a row, the panel right under it.
+    function build(list, i) {
+        var panel = list.querySelector('.kuFilters');
+        var header = list.querySelector('[data-block-id="ku_landing_result_header"]');
+        if (!panel || !header || list.querySelector('.bt-filter-row')) return;
+        var row = document.createElement('div'), btn = document.createElement('button');
+        var on = list.querySelectorAll('.kuFilterTagValue').length;
+        var sort = list.querySelector('.kuDropSortBy');
+        row.className = 'bt-filter-row';
+        btn.type = 'button';
+        btn.className = 'bt-filter-btn';
+        btn.textContent = 'Filter' + (on ? ' (' + on + ')' : '');
+        panel.id = panel.id || 'bt-filter-panel-' + i;
+        btn.setAttribute('aria-controls', panel.id);
+        btn.setAttribute('aria-expanded', String(root.classList.contains('bt-filters-open')));
+        btn.addEventListener('click', function () { setOpen(!root.classList.contains('bt-filters-open')); });
+        row.appendChild(btn);
+        // where Klevu had them, for when the phone is turned sideways
+        row.btUndo = [[panel, mark(panel)]].concat(sort ? [[sort, mark(sort)]] : []);
+        if (sort) row.appendChild(sort);
+        header.insertBefore(row, header.firstChild);
+        header.insertBefore(panel, row.nextSibling);
+        if (picked) {
+            Array.prototype.some.call(panel.querySelectorAll('a.klevuFilterOption'), function (a) {
+                if (a.title !== picked) return false;
+                a.focus({ preventScroll: true });
+                return true;
+            });
+            picked = null;
+        }
+    }
+    function mark(el) { return el.parentNode.insertBefore(document.createComment('bt'), el); }
+    function update() {
+        if (phone.matches) { Array.prototype.forEach.call(root.querySelectorAll('.klevuMeta'), build); return; }
+        Array.prototype.forEach.call(root.querySelectorAll('.bt-filter-row'), function (row) {
+            row.btUndo.forEach(function (u) { u[1].parentNode.replaceChild(u[0], u[1]); });
+            row.parentNode.removeChild(row);
+        });
+    }
+    root.addEventListener('click', function (e) {
+        var a = phone.matches && e.detail === 0 && e.target.closest('a.klevuFilterOption');
+        if (a) picked = a.title;
+    }, true);
+    new MutationObserver(update).observe(root, { childList: true, subtree: true });
+    if (phone.addEventListener) phone.addEventListener('change', update);
+    else if (phone.addListener) phone.addListener(update);   // older iPhones
+    update();
+})();
+</script>
 {{/partial}}
 {{> layout/base}}

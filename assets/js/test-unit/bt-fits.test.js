@@ -80,6 +80,10 @@ box2(true, '444', '410-465', JD, 'John Deere Pumps'); box2(true, '928H', '928G/H
 box2(true, '480', '(310A, 310B, 401D, 480C Before Serial Number 700147)'); box2(false, '350', '750, 19-388, 19-480', 'Ford', 'Ford Pumps');
 box2(true, 'TW15', 'TW5-TW35', 'Ford', 'Ford Pumps');
 for (const td of ['TD8', 'TD-8', 'International TD-8', 'IH TD 8']) { box2(true, td, 'TD8', 'Dresser', 'IH Dresser Dozer Manuals'); box2(true, td, 'TD-8E', 'Dresser', 'IH Dresser Dozer Manuals'); }
+// machine words are not part of the model: "450C" is not the start of "450 Crawler" (Dec 30 2026)
+for (const typed of ['450C', '450 C', '450-C', 'Case 450 C']) { box2(false, typed, '450 Crawler'); box2(false, typed, '450 Crawler (SN# 3038436-3040901)'); box2(true, typed, '450C Crawler, 455C Crawler'); }
+for (const typed of ['450', '450 cr', '450 Craw', '450 Crawler']) { box2(true, typed, '450 Crawler'); if (typed !== '450 cr') box2(true, typed, '450B Crawler'); }
+box2(false, '314C CR', '314C', 'Caterpillar', 'Filters'); box2(true, '314C CR', '314C CR', 'Caterpillar', 'Filters'); box2(false, '450L', '450 Loader'); box2(false, '580D', '580 Dozer'); box2(true, '480 LL', '480 LL'); box2(true, '580 CK', '580CK');
 // brand words
 box2(true, 'case', '580C'); box2(false, 'John Deere 350', '350'); box2(true, 'JD350', '350B', JD, 'Pumps');
 box2(true, 'John Deere 350', '350', 'Case', 'John Deere Dozer Brakes'); box2(true, 'John Deere 350', '350', 'Fleetguard', 'Filters');

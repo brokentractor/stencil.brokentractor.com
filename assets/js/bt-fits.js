@@ -153,7 +153,11 @@ window.btFits = (function () {
         rest = rest.replace(/\bjohn (?=deere\b)/g, '');
         // zaxis stays: it is part of the model name
         BRANDS.forEach(function (b) { rest = rest.replace(new RegExp(b[1].source.replace('|zaxis', ''), 'g'), ' '); });
-        rest = rest.replace(/\b(backhoes?|loaders?|dozers?|crawlers?|excavators?|tractors?|parts?|models?)\b/g, ' ')
+        // "450 crawler" is the 450, also while it is still being typed ("450 cra"). "450 c" is the 450C
+        // and "314C CR" is a real Cat model, so it takes three letters.
+        rest = dropWords(rest).replace(/ ([a-z]{3,})$/, function (all, w) {
+                return ['backhoe', 'loader', 'dozer', 'crawler', 'excavator', 'tractor'].some(function (t) { return t.indexOf(w) === 0; }) ? '' : all;
+            })
             .replace(/^[^a-z0-9]+|[^a-z0-9+]+$/g, '');
         // still typing "580 Super ..."
         var model = norm(rest).replace(/(\d) ?s(?:u(?:p(?:er?)?)?)?$/, '$1s');
@@ -161,6 +165,10 @@ window.btFits = (function () {
         var names = model ? [model].concat((aliases ? aliases(start.toUpperCase()) : []).map(norm)) : [];
         var anyBrand = !brands.length || brands.some(function (b) { return pageBrands.indexOf(b) !== -1; });
 
+        // Machine words are not part of a model: without this "450C" matched "450 Crawler" (Dec 30 2026).
+        function dropWords(s) {
+            return s.replace(/\b(backhoes?|loaders?|dozers?|crawlers?|excavators?|tractors?|parts?|models?)\b/g, ' ');
+        }
         // "TD-8" and "TD 8" are the TD8
         function squash(s) { return s.replace(/ /g, '').replace(/^([a-z]+)-(?=\d)/, '$1'); }
         function starts(code, search) {
@@ -170,9 +178,10 @@ window.btFits = (function () {
         function hasText(text) {
             // As typed. Split before dropping brackets, so "(401D, 480C After Serial ...)" still finds the 480C.
             if (String(text || '').toLowerCase().split(/[,\/]/).some(function (c) {
-                return starts(c.replace(/\([^)]*\)/g, '').trim(), literal);
+                c = c.replace(/\([^)]*\)/g, '').trim();
+                return starts(/\d [a-z]$/.test(literal) ? dropWords(c).trim() : c, literal);
             })) return true;
-            var bare = String(text || '').toLowerCase().replace(/\([^)]*\)/g, ' ');
+            var bare = dropWords(String(text || '').toLowerCase().replace(/\([^)]*\)/g, ' '));
             if (!model) return false;
             return expand(norm(bare)).split(/[,\/]/).some(function (c) { return starts(squash(c), start); }) ||
                 hasModel(names, expand(norm(text)));
