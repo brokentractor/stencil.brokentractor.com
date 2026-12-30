@@ -5,7 +5,7 @@
    glass items and will not go past Shipping or show Payment until the glass is removed
    or the address changes. Every other product ships as before.
 
-   What counts as glass is in components/common/glass-rules.html, shared with the cart page
+   What counts as glass is in assets/js/bt-glass.js, shared with the cart page
    (components/cart/glass-cart.html): GLASS_IDS (733 products from Documents/Glass-List-2026-12-10.xlsx,
    "Glass" tab only, NOT the polycarbonate / door assembly / whole cab tab) OR a cart
    item whose name matches the glass name rules below, so new glass listings named the
@@ -23,6 +23,7 @@ body.bt-glass-pay .checkout-step--payment .checkout-view-content > :not(#bt-glas
 (function () {
   if (!/\/checkout/.test(location.pathname) || /order-confirmation/.test(location.pathname)) return;
 
+  if (!window.btGlass) return;
   var isGlass = window.btGlass.isGlass, blockedAddress = window.btGlass.blockedAddress;
 
   var checkoutId = null, glassItems = [], savedAddrs = [];
@@ -53,7 +54,8 @@ body.bt-glass-pay .checkout-step--payment .checkout-view-content > :not(#bt-glas
     var c = step && step.querySelector('select[name="countryCode"], #countryCodeInput');
     if (!c || !c.value) return null;
     var s = step.querySelector('select[name="stateOrProvinceCode"], #provinceCodeInput, input[name="stateOrProvince"], #provinceInput');
-    return { countryCode: c.value, stateOrProvinceCode: s ? s.value : '' };
+    var text = function (e) { var o = e && e.options && e.options[e.selectedIndex]; return o ? o.text.trim() : (e ? e.value : ''); };
+    return { countryCode: c.value, stateOrProvinceCode: s ? s.value : '', country: text(c), stateOrProvince: s && s.value ? text(s) : '' };
   }
   function savedBlocked() {
     return savedAddrs.some(function (a) { return blockedAddress(a.countryCode, a.stateOrProvinceCode); });
@@ -64,6 +66,15 @@ body.bt-glass-pay .checkout-step--payment .checkout-view-content > :not(#bt-glas
     return f ? blockedAddress(f.countryCode, f.stateOrProvinceCode) : savedBlocked();
   }
   function payBlocked() { return glassItems.length > 0 && savedBlocked(); }
+
+  // Keep the header cart and pop-up buttons in step with the address picked here (assets/js/bt-glass.js).
+  function noteAddress() {
+    var f = formAddress(), full = function (a) { return a.countryCode && (a.countryCode !== 'US' || a.stateOrProvinceCode); };
+    var list = f && full(f) ? [f] : savedAddrs.filter(full);
+    if (!list.length) return;
+    var bad = list.filter(function (a) { return blockedAddress(a.countryCode, a.stateOrProvinceCode); })[0], a = bad || list[0];
+    window.btGlass.setAddress(!!bad, (a.stateOrProvince ? a.stateOrProvince + ', ' : '') + (a.country || a.countryCode));
+  }
 
   function anchor(ship, pay) {
     if (ship) {
@@ -79,6 +90,7 @@ body.bt-glass-pay .checkout-step--payment .checkout-view-content > :not(#bt-glas
   }
 
   function update() {
+    noteAddress();
     var ship = shipBlocked(), pay = payBlocked();
     document.body.classList.toggle('bt-glass-ship', ship);
     document.body.classList.toggle('bt-glass-pay', pay);

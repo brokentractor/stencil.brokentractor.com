@@ -32,20 +32,37 @@ main[data-cart] #bt-glass-msg { clear: both; margin: 16px 0; text-align: left; }
     var o = s && s.options[s.selectedIndex];
     return o && /^\d+$/.test(o.value) && o.value !== '0' ? o.text.trim() : '';
   }
+  // A full pick is saved for the header cart and pop-up buttons. After a refresh the form can be back on
+  // "United States" with no state; then the address picked last still counts.
+  var remembered = '';
   function estimateBlocked() {
     var country = picked('shipping-country'), state = picked('shipping-state');
-    if (!country) return false;
-    if (country !== 'United States') return true;
-    return !!state && !LOWER48.test(state);
+    remembered = '';
+    if (country && (country !== 'United States' || state)) {
+      var blocked = country !== 'United States' || !LOWER48.test(state);
+      window.btGlass.setAddress(blocked, (state ? state + ', ' : '') + country);
+      return blocked;
+    }
+    var last = window.btGlass.savedAddress();
+    if (!last || !last.blocked) return false;
+    remembered = last.where;
+    return true;
   }
   function update() {
-    var glass = glassInCart(), stop = glass.length > 0 && estimateBlocked();
+    var glass = glassInCart(), away = estimateBlocked(), stop = glass.length > 0 && away;
+    window.btGlass.setHasGlass(glass.length > 0);
     document.body.classList.toggle('bt-glass-cart', glass.length > 0);
     document.body.classList.toggle('bt-glass-cart-stop', stop);
     var spot = document.getElementById('bt-glass-cart-spot'), msg = document.getElementById('bt-glass-msg');
-    var key = JSON.stringify(glass);
+    var key = JSON.stringify(glass) + remembered;
     if (msg && (!stop || msg.getAttribute('data-key') !== key)) { msg.parentNode.removeChild(msg); msg = null; }
-    if (stop && !msg) spot.appendChild(window.btGlass.buildMsg(glass, 'Use the X beside each one above to remove it.'));
+    if (stop && !msg) {
+      msg = window.btGlass.buildMsg(glass, 'Use the X beside each one above to remove it.' +
+        (remembered ? ' Shipping somewhere else? Click Add Info next to Shipping above and pick your state. <span></span>' : ''));
+      if (remembered) msg.querySelector('span').textContent = 'The last address you picked was ' + remembered + '.';
+      msg.setAttribute('data-key', key);
+      spot.appendChild(msg);
+    }
   }
   update();
   document.addEventListener('change', update);
