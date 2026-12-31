@@ -94,4 +94,16 @@ const marked = (typed, text) => modelFilter(typed, casePage, aliases).pieces(tex
 assert.strictEqual(marked('Case 580SD', '480C, 580 Super D (Late), 580SD/580C'), '480C, [580 Super D] (Late), [580SD]/580C');
 assert.strictEqual(marked('480', '480C*, 480 LL, 4800'), '[480C*], [480 LL], 4800');
 assert.strictEqual(marked('928h', '416B, 928G/H/HZ'), '416B, [928G/H/HZ]');
+// kits that fit only some versions of a machine (LIMITED): no badge there, fitsSome still true, other models untouched
+const { fitsSome } = box.window.btFits;
+const tilt = { id: 125, brand: 'Case', fitsModel: '580M, 580N, 580SN Tier 4B, 590SL-I', description: sec('580M', '580N', '580 Super N Tier 4B', '590 Super L - Series 1') };
+check(false, 'Case', ['580SN', '580 Super N'], tilt); check(false, 'Case', '590SL', tilt); check(true, 'Case', '580M', tilt); check(true, 'Case', '580N', tilt);
+check(false, 'Case', ['580SN', '580 Super N'], Object.assign({}, tilt, { id: '125' }));
+check(true, 'Case', '580SN', Object.assign({}, tilt, { id: 999999 }));
+// '*': steering kits that depend on the axle never get a badge, and never count as "doesn't fit" either
+const steer = { id: 21129, brand: 'Case', fitsModel: '580M*, 580N, 590SM*', description: '' };
+for (const m of ['580M', '580N', '590SM']) { check(false, 'Case', m, steer); check(true, 'Case', m, Object.assign({}, steer, { id: 999999 })); assert.strictEqual(fitsSome({ brand: 'Case', names: [m] }, part(steer)), true); n++; }
+assert.strictEqual(fitsSome({ brand: 'Case', names: ['580C'] }, part(steer)), false); n++;
+n += 2;
+assert.strictEqual(fitsSome({ brand: 'Case', names: ['580SN'] }, part(tilt)), true); assert.strictEqual(fitsSome({ brand: 'Case', names: ['580L'] }, part(tilt)), false);
 console.log(n + 6 + ' checks passed');

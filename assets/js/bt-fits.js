@@ -24,6 +24,61 @@ window.btFits = (function () {
     // Lines inside the section that are not a model list.
     var NOT_MODELS = /^(part|oem|weight|note|dimension|condition|shipping|material|interchange|replaces|location|application|size|length)/;
 
+    // Parts that fit only SOME versions of these machines (a tier, series, serial range or piston style).
+    // My Machine can't tell the versions apart, so the badge stays off for them: product id -> models.
+    // Spell models as My Machine does (580SN, not 580 Super N). Case cylinder seal kits, Dec 30 2026.
+    // '*' = every machine: the kit is 2WD only, 4WD only or "if used", and My Machine doesn't know the axle.
+    var LIMITED = {
+        16519: ['580SN'],  // 84258339
+        3136: ['580N', '580SN'],  // 84259227
+        16242: ['580SN'],  // 84259228
+        16489: ['*'],  // 86991006 4WD steering
+        21129: ['*'],  // 401061A1 2WD steering
+        31314: ['*'],  // 87685581 4WD steering
+        31315: ['*'],  // 47743704 4WD steering
+        8829: ['580SM'],  // 87418297
+        125: ['580SN', '590SL'],  // 1543256C1
+        2116: ['570MXT', '590SL'],  // 1543260C1
+        2125: ['580K'],  // 1543262C1
+        2128: ['580C'],  // 1543265C1
+        2129: ['480E', '580K'],  // 1543266C1
+        123: ['580C'],  // 1543273C1
+        124: ['580C', '680L'],  // 1543274C1
+        2123: ['480C', '580C'],  // 1543253C1
+        2114: ['580SM', '590SM'],  // 1542919C4
+        2115: ['590SL'],  // 1542923C2
+        2134: ['580SM'],  // 1543275C1
+        8417: ['580SM'],  // 1543289C2 (580 Super M+ only)
+        2139: ['480D', '480E', '480F'],  // 1543294C1
+        8062: ['580C'],  // 1543271C1
+        8081: ['580C'],  // 1543263C1
+        8082: ['580C'],  // G109484
+        8063: ['580C'],  // G105528
+        16150: ['480C', '580C'],  // G33193
+        12695: ['580K'],  // G110052
+        716: ['*'],  // G110045 2WD steering
+        8012: ['580L', '580SM', '580N'],  // 191747A1
+        7296: ['580L'],  // 122535A1
+        8425: ['590SL'],  // 297895A1
+        9455: ['480C', '580C', '584C', '585C', '586C'],  // D148100
+        719: ['*'],  // D149739 4WD steering
+        8452: ['*'],  // N14622 4WD steering
+        8060: ['580C'],  // CS-SK-1B
+        9008: ['580C'],  // CS-SK-1C
+        4145: ['580SM'],  // CS-SK-4
+        8830: ['580SM'],  // CS-SK-4A
+        20235: ['580SM'],  // CS-SK-4A+
+        8067: ['590SL'],  // CS-SK-5
+        17083: ['590SL'],  // CS-SK-5A
+        8061: ['480C', '580C'],  // G105527
+        8433: ['480C'],  // 1543254C1
+        24399: ['*'],  // A44644 steering, if used
+        8571: ['580L'],  // CS-SK-3-4
+        17077: ['580L'],  // CS-SK-3A
+        4143: ['580K'],  // CS-SK-2-325
+        10115: ['580K']  // CS-SK-2-3.5
+    };
+
     function brandsIn(text) {
         var t = String(text || '').toLowerCase().replace(/\b(in|transfer|transmission|gear) case\b|\bcase drain\b/g, ' ');
         return BRANDS.filter(function (b) { return b[1].test(t); }).map(function (b) { return b[0]; });
@@ -125,11 +180,18 @@ window.btFits = (function () {
     function part(p) {
         var lines = fitLines(p.description), own = brandsIn(p.brand), all = own.concat(brandsIn(p.fitsModel));
         lines.forEach(function (l) { all = all.concat(l.brands); });
-        return { lines: lines, own: own, all: all, field: expand(norm(p.fitsModel)) };
+        return { lines: lines, own: own, all: all, field: expand(norm(p.fitsModel)), limited: (LIMITED[p.id] || []).map(norm), limitedAll: (LIMITED[p.id] || [])[0] === '*' };
     }
     // machine = { brand, names: [model + its other spellings] }. Leave brand out (a model typed in the
     // search box) to match the model on any brand.
+    // False for a machine the part fits only some versions of; fitsSome is true for those.
     function matches(machine, read) {
+        return !isLimited(machine, read) && fitsSome(machine, read);
+    }
+    function isLimited(machine, read) {
+        return read.limitedAll || machine.names.map(norm).some(function (n) { return read.limited.indexOf(n) !== -1; });
+    }
+    function fitsSome(machine, read) {
         var names = machine.names.map(norm).filter(Boolean);
         var brand = machine.brand ? brandsIn(machine.brand)[0] : null;
         if (machine.brand && !brand) return false;
@@ -215,5 +277,5 @@ window.btFits = (function () {
             }
         };
     }
-    return { part: part, matches: matches, brandsIn: brandsIn, modelFilter: modelFilter };
+    return { part: part, matches: matches, fitsSome: fitsSome, brandsIn: brandsIn, modelFilter: modelFilter };
 })();

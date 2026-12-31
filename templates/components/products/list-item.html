@@ -1,10 +1,17 @@
 <tr class="productrow" data-product-id="{{id}}" data-brand="{{brand.name}}">
     <td class="pvcol REFID">
+        {{!-- A field named "REFID <category id>" (e.g. "REFID 1467") is that page's own number; REFID is used on every other page. refKey is set in category/product-listing.html. --}}
+        {{assignVar 'refHere' ''}}
+        {{#each custom_fields}}{{#if name '===' (getVar 'refKey')}}{{assignVar 'refHere' value}}{{/if}}{{/each}}
+        {{#if (getVar 'refHere')}}
+        <span id="{{getVar 'refHere'}}">{{getVar 'refHere'}}</span>
+        {{else}}
         {{#each custom_fields}}
         {{#if name '===' 'REFID'}}
         <span id="{{{value}}}">{{{value}}}</span>
         {{/if}}
         {{/each}}
+        {{/if}}
     </td>
 
     <td class="pvcol image">

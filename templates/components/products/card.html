@@ -19,6 +19,7 @@
         {{#each custom_fields}}
         {{#if name '!=' 'blurb'}}
         {{#if name '!=' 'FeaturedBlog'}}
+        {{#contains (toLowerCase name) (getVar 'hideField')}}{{else}}
             <div class="grid-item {{{name}}}">
                 {{#if name '==' 'ListDescription'}}<strong>Description</strong>
                 {{else if name '==' 'FitsModel'}}<strong>Fits Model</strong>
@@ -26,6 +27,7 @@
                 {{else}}<strong>{{name}}</strong>{{/if}}
                 {{{value}}}
             </div>
+        {{/contains}}
         {{/if}}
         {{/if}}
         {{/each}}

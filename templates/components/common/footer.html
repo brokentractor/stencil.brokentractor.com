@@ -284,10 +284,11 @@ function btNormalizeModelSpacing(q) {
 
         // Returns the saved models that fit a part { brand, fitsModel, description }.
         // The rule itself (whole model names, brand must match) is in assets/js/bt-fits.js.
-        function btMatchingModels(p) {
-            var read = window.btFits.part(p);
+        // anyVersion: also count machines the part fits only some versions of (no badge for those).
+        function btMatchingModels(p, anyVersion) {
+            var read = window.btFits.part(p), rule = anyVersion ? window.btFits.fitsSome : window.btFits.matches;
             return machines.filter(function (m) {
-                return m.model && m.brand && window.btFits.matches({ brand: m.brand, names: [m.model].concat(btGetAliases(m.model)) }, read);
+                return m.model && m.brand && rule({ brand: m.brand, names: [m.model].concat(btGetAliases(m.model)) }, read);
             }).map(function (m) { return m.model; });
         }
 
@@ -297,6 +298,7 @@ function btNormalizeModelSpacing(q) {
             var pvFitsEl  = document.querySelector('dd.FitsModel');
             var pvDescEl  = document.querySelector('.pv-description');
             var pvPart = {
+                id: pvBadge.getAttribute('data-product-id'),
                 brand: pvBadge.getAttribute('data-brand') || '',
                 fitsModel: pvFitsEl ? pvFitsEl.textContent : '',
                 description: pvDescEl ? pvDescEl.innerHTML : ''
@@ -307,7 +309,7 @@ function btNormalizeModelSpacing(q) {
                     pvBadge.className = 'bt-fits-badge';
                     pvBadge.innerHTML = '&#10003; Potential Match for ' + pvMatched.join(', ');
                     window.btMMTrack('mm_badge_shown', { mm_context: 'product', mm_count: 1, mm_model: pvMatched.join(', ') });
-                } else if (machines.length) {
+                } else if (machines.length && !btMatchingModels(pvPart, true).length) {
                     // Product page only: the user has saved machine(s), the product lists
                     // fitment, and none of their machines appear in it — warn them before
                     // they add a part that doesn't fit. (Category tables / search results
@@ -329,6 +331,7 @@ function btNormalizeModelSpacing(q) {
                     var row = cell.closest('tr');
                     var descEl = row ? row.querySelector('.bt-desc') : null;
                     var cellMatched = btMatchingModels({
+                        id: row ? row.getAttribute('data-product-id') : '',
                         brand: row ? row.getAttribute('data-brand') || '' : '',
                         fitsModel: cell.textContent,
                         description: descEl ? descEl.innerHTML : ''
@@ -406,9 +409,9 @@ function btNormalizeModelSpacing(q) {
             // Does this part list the model typed in the query? Same rule as the badges; the brand
             // only counts when it was typed too ("john deere 350 water pump").
             var klQueryBrand = window.btFits.brandsIn(new URLSearchParams(window.location.search).get('search_query') || '')[0] || '';
-            function btQueryModelMatches(p) {
+            function btQueryModelMatches(p, anyVersion) {
                 if (!klQueryModel) return false;
-                return window.btFits.matches({ brand: klQueryBrand, names: [klQueryModel].concat(btGetAliases(klQueryModel)) }, window.btFits.part(p));
+                return window.btFits[anyVersion ? 'fitsSome' : 'matches']({ brand: klQueryBrand, names: [klQueryModel].concat(btGetAliases(klQueryModel)) }, window.btFits.part(p));
             }
 
             // Exact part number first, then fitting cards, then the rest, preserving Klevu's order within each group.
@@ -475,7 +478,7 @@ function btNormalizeModelSpacing(q) {
                                 if (cf.node.name === 'FitsModel') fitsModel = cf.node.value;
                             });
                         }
-                        var klPart = { brand: p.brand ? p.brand.name : '', fitsModel: fitsModel, description: p.description };
+                        var klPart = { id: p.entityId, brand: p.brand ? p.brand.name : '', fitsModel: fitsModel, description: p.description };
                         var matched = machines.length ? btMatchingModels(klPart) : [];
                         var qMatch = btQueryModelMatches(klPart);
                         if (matched.length || qMatch) {
@@ -492,7 +495,8 @@ function btNormalizeModelSpacing(q) {
                         // When the query names a model, rank strictly by what fits THAT model;
                         // otherwise rank by the customer's saved machine.
                         if (btIsExactPart(p.sku) && klExactIds.indexOf(p.entityId) === -1) klExactIds.push(p.entityId);
-                        var isRankMatch = klQueryModel ? qMatch : matched.length > 0;
+                        // Ranking still counts parts that fit only some versions; they just get no badge.
+                        var isRankMatch = klQueryModel ? btQueryModelMatches(klPart, true) : btMatchingModels(klPart, true).length > 0;
                         if (isRankMatch && klMatchedIds.indexOf(p.entityId) === -1) {
                             klMatchedIds.push(p.entityId);
                         }

@@ -1,3 +1,5 @@
+{{!-- card.html leaves out fields whose name contains this: REFID and "REFID 1467" type fields. --}}
+{{assignVar 'hideField' 'refid'}}
 <ul class="productGrid bt-wishlist-grid">
     {{#each wishlist.items}}
     <li class="product">

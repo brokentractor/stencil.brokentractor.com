@@ -30,6 +30,12 @@ category:
   <div class="ref-info" style="padding: 20px; display: flex; background-color: #f4f4f4; align-items: center; font-size: 16px;">
     <i class="fa fa-info" style="margin-right: 20px;"></i> Each number on the image is a "Ref #" that can be matched on the table below.
   </div>
+  {{!-- 580N, 580 Super N and 590 Super N seal kits: the store has no 4WD steering kit for them. --}}
+  {{#contains ',4208,1472,4209,' (concat (concat ',' category.id) ',')}}
+  <div class="bt-4wd-note" style="padding: 14px 20px; background-color: #fff8e1; border-left: 5px solid #f5b800; color: #111; font-size: 16px; line-height: 1.5;">
+    <strong>Four-wheel drive?</strong> The steering kit shown here is for 2WD machines only. Call <a href="tel:8009097060" style="white-space: nowrap; font-weight: bold; text-decoration: underline; color: #8a6100;">(800) 909-7060</a> to ask about 4WD.
+  </div>
+  {{/contains}}
   {{> components/custom/category-table-body hideRefInfo=true}}
 {{/partial}}
 {{> layout/base}}

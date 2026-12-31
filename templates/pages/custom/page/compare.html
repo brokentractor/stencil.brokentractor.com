@@ -111,7 +111,9 @@
                             <ul>
                                 {{#each custom_fields}}
                                     {{#if name '!=' 'FeaturedBlog'}}
+                                    {{#contains (toLowerCase name) 'refid'}}{{else}}
                                     <li>{{name}}: {{{value}}}</li>
+                                    {{/contains}}
                                     {{/if}}
                                 {{/each}}
                             </ul>

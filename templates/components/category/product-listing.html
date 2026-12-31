@@ -1,2 +1,4 @@
+{{!-- Read by list-item.html for a page's own REF #. Set here because @root is empty inside the page block. --}}
+{{assignVar 'refKey' (concat 'REFID ' category.id)}}
 {{> components/products/list products=category.products show_compare=category.show_compare theme_settings=theme_settings}}
    

@@ -187,7 +187,7 @@
         <section id="pv-details">
             <div class="productView-options">
                 <div id="fitsmodels">
-                    <strong>Part #</strong> <span id="partnum-text" data-product-sku>{{product.sku}}</span><span id="pv-fits-badge" data-brand="{{product.brand.name}}"></span>
+                    <strong>Part #</strong> <span id="partnum-text" data-product-sku>{{product.sku}}</span><span id="pv-fits-badge" data-brand="{{product.brand.name}}" data-product-id="{{product.id}}"></span>
                 </div>
 
                 <div class="mm-fitment-nudge" style="display:none;">
@@ -471,7 +471,7 @@
         <h2 style="text-align: center;">FEATURED PRODUCTS</h2>
 
 
-        {{> components/products/carousel products=product.related_products columns=5}}
+        {{> components/products/carousel products=product.related_products columns=5 featured_card=true}}
     </div>
 
     <div class="pv-shipping pv-btmbox"{{#if schema}} itemprop="additionalProperty"{{/if}}>

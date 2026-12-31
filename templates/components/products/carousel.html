@@ -30,9 +30,18 @@
         ]
     }'
 >
+    {{!-- The choice stays outside the loop: inside it, ../theme_settings no longer reaches the settings. --}}
+    {{#if featured_card}}
+    {{#each products}}
+    <div class="productCarousel-slide">
+        {{> components/products/card-featured theme_settings=../theme_settings customer=../customer}}
+    </div>
+    {{/each}}
+    {{else}}
     {{#each products}}
     <div class="productCarousel-slide">
         {{> components/products/card theme_settings=../theme_settings customer=../customer}}
     </div>
     {{/each}}
+    {{/if}}
 </section>
